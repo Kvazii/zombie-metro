@@ -1,6 +1,0 @@
-config_version=5
-
-[application]
-
-config/name="ZombieMetro"
-run/main_scene="res://Main.tscn"
