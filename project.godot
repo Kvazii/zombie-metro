@@ -1,0 +1,11 @@
+config_version=5
+
+[application]
+
+config/name="ZombieMetro"
+run/main_scene="res://Main.tscn"
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true
+import_etc2_astc=true
