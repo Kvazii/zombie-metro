@@ -71,15 +71,38 @@ const JOY_MAX_DIST: float = 60.0
 # ===== Upgrade =====
 var upgrade_options: Array = []
 
+# ===== Init phase =====
 func _ready() -> void:
 	randomize()
 	font = ThemeDB.fallback_font
 	set_process(true)
 	queue_redraw()
+	get_tree().create_timer(0.5).timeout.connect(_force_init)
+
+func _force_init() -> void:
+	if not _init_done:
+		screen_size = _get_screen_size()
+		start_game()
+		_init_done = true
+		queue_redraw()
+
+func _get_screen_size() -> Vector2:
+	var win := get_window()
+	if win != null:
+		var ws := win.size
+		if ws.x > 1 and ws.y > 1:
+			return Vector2(ws)
+	var vp := get_viewport_rect().size
+	if vp.x > 1 and vp.y > 1:
+		return vp
+	var ds := DisplayServer.window_get_size()
+	if ds.x > 1 and ds.y > 1:
+		return Vector2(ds)
+	return Vector2(1080, 1920)
 
 func _process(delta: float) -> void:
 	if not _init_done:
-		var vp := get_viewport_rect().size
+		var vp := _get_screen_size()
 		if vp.x < 1.0 or vp.y < 1.0:
 			queue_redraw()
 			return
@@ -521,13 +544,13 @@ func handle_upgrade_tap(pos: Vector2) -> void:
 			return
 
 func _draw() -> void:
+	draw_circle(Vector2(100, 100), 40, Color(0, 1, 0))
 	if not _init_done:
-		var vp := get_viewport_rect().size
-		if vp.x > 1.0 and vp.y > 1.0:
-			draw_rect(Rect2(Vector2.ZERO, vp), Color(0.4, 0.0, 0.4))
-			if font:
-				draw_string(font, Vector2(40, vp.y / 2.0), "INITIALIZING...", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
-				draw_string(font, Vector2(40, vp.y / 2.0 + 40.0), "VP: " + str(vp), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+		var vp := _get_screen_size()
+		draw_rect(Rect2(Vector2.ZERO, vp), Color(0.2, 0.0, 0.3))
+		if font:
+			draw_string(font, Vector2(40, 200), "LOADING...", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
+			draw_string(font, Vector2(40, 240), "SIZE: " + str(vp), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 		return
 	if state == State.UPGRADE:
 		draw_upgrade_screen()
@@ -671,7 +694,7 @@ func draw_ui() -> void:
 	draw_circle(fire_center, 72.0, fire_col)
 	draw_circle(fire_center, 72.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
 	draw_string(font, fire_center + Vector2(-26, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 10), "v2.0", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 10), "v2.1", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
 
 func draw_upgrade_screen() -> void:
 	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0.05, 0.03, 0.09))
