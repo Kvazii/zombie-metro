@@ -6,7 +6,7 @@ var level: int = 1
 const MAX_LEVELS: int = 6
 
 var font: Font
-var screen_size: Vector2
+var screen_size: Vector2 = Vector2.ZERO
 
 var player_pos: Vector2
 var player_hp: float = 100.0
@@ -62,12 +62,19 @@ var upgrade_options: Array = []
 func _ready() -> void:
 	randomize()
 	font = ThemeDB.fallback_font
-	screen_size = get_viewport_rect().size
-	print("SCREEN SIZE: ", screen_size)
-	start_game()
-	queue_redraw()
+	# НЕ трогаем viewport здесь — он ещё (0,0)
 
 func _process(delta: float) -> void:
+	# Ждём, пока viewport получит реальный размер
+	if screen_size.x < 10.0 or screen_size.y < 10.0:
+		var vs: Vector2 = get_viewport_rect().size
+		if vs.x > 10.0 and vs.y > 10.0:
+			screen_size = vs
+			print("VIEWPORT READY: ", screen_size)
+			start_game()
+		queue_redraw()
+		return
+
 	if state == State.PLAYING:
 		update_playing(delta)
 	update_particles(delta)
@@ -116,8 +123,8 @@ func setup_level() -> void:
 		var pos := Vector2.ZERO
 		for attempt in 50:
 			pos = Vector2(
-				randf_range(80.0, screen_size.x - 80.0),
-				randf_range(200.0, screen_size.y - 200.0)
+				randf_range(80.0, maxf(120.0, screen_size.x - 80.0)),
+				randf_range(220.0, maxf(260.0, screen_size.y - 240.0))
 			)
 			if pos.distance_to(player_pos) < 250.0:
 				continue
@@ -431,6 +438,8 @@ func apply_upgrade(idx: int) -> void:
 	state = State.PLAYING
 
 func _input(event: InputEvent) -> void:
+	if screen_size.x < 10.0:
+		return
 	var le := make_input_local(event)
 	if state == State.PLAYING:
 		handle_playing_input(le)
@@ -484,6 +493,8 @@ func handle_upgrade_tap(pos: Vector2) -> void:
 			return
 
 func _draw() -> void:
+	if screen_size.x < 10.0:
+		return
 	if state == State.UPGRADE:
 		draw_upgrade_screen()
 		return
@@ -512,7 +523,8 @@ func draw_world() -> void:
 	else:
 		draw_rect(door_rect, Color(0.3, 0.3, 0.38))
 		draw_rect(door_rect, Color(0.5, 0.5, 0.6), false, 3.0)
-	draw_string(font, door_pos + Vector2(22, 22), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+	if font != null:
+		draw_string(font, door_pos + Vector2(22, 22), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 	for s in switches:
 		var col := Color(0.2, 1.0, 0.4) if s.on else Color(1.0, 0.5, 0.05)
 		var pulse_size: float = 22.0 + sin(switch_pulse + s.pos.x) * 2.0
@@ -531,10 +543,11 @@ func draw_world() -> void:
 	for z in zombies:
 		draw_zombie(z)
 	draw_player()
-	for t in damage_texts:
-		var c: Color = t.color
-		c.a = t.life / t.max_life
-		draw_string(font, t.pos - Vector2(20, 0), t.text, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, c)
+	if font != null:
+		for t in damage_texts:
+			var c: Color = t.color
+			c.a = t.life / t.max_life
+			draw_string(font, t.pos - Vector2(20, 0), t.text, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, c)
 
 func draw_zombie(z: Dictionary) -> void:
 	var c: Color = z.color
@@ -576,6 +589,8 @@ func draw_player() -> void:
 		draw_line(player_pos + dir * (PLAYER_RADIUS + 2.0), player_pos + dir * (PLAYER_RADIUS + 22.0), Color(1, 1, 1, 0.3), 3.0)
 
 func draw_ui() -> void:
+	if font == null:
+		return
 	var hp_pct: float = player_hp / player_max_hp
 	var hp_col := Color(0.3, 1.0, 0.3) if hp_pct > 0.5 else (Color(1.0, 0.8, 0.2) if hp_pct > 0.25 else Color(1.0, 0.3, 0.3))
 	var bar_w: float = screen_size.x * 0.45
@@ -610,9 +625,11 @@ func draw_ui() -> void:
 	draw_circle(fire_center, 72.0, fire_col)
 	draw_circle(fire_center, 72.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
 	draw_string(font, fire_center + Vector2(-26, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v3.0", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v3.1", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
 
 func draw_upgrade_screen() -> void:
+	if font == null:
+		return
 	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0.05, 0.03, 0.09))
 	for y in range(80, int(screen_size.y), 120):
 		draw_line(Vector2(0, y), Vector2(screen_size.x, y), Color(0.08, 0.06, 0.12), 2.0)
@@ -639,6 +656,8 @@ func draw_upgrade_screen() -> void:
 	draw_string(font, Vector2(0, screen_size.y - 40), "Tap a card to choose", HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 16, Color(0.7, 0.7, 0.8))
 
 func draw_overlay(title: String, title_col: Color, subtitle: String) -> void:
+	if font == null:
+		return
 	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0, 0, 0, 0.75))
 	draw_string(font, Vector2(0, screen_size.y * 0.4), title, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 54, title_col)
 	draw_multiline_string(font, Vector2(0, screen_size.y * 0.5), subtitle, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 20, -1, Color.WHITE)
