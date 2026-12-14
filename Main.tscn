@@ -1,6 +1,12 @@
-[gd_scene load_steps=2 format=3]
+extends Node2D
 
-[ext_resource type="Script" path="res://main.gd" id="1"]
+func _ready() -> void:
+	print("=== READY OK ===")
+	print("Viewport: ", get_viewport_rect().size)
+	print("Window: ", get_window().size)
+	queue_redraw()
 
-[node name="Main" type="Node2D"]
-script = ExtResource("1")
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0, 0, 1))
+	draw_circle(Vector2(540, 960), 150, Color(1, 0, 0))
+	draw_circle(Vector2(200, 200), 80, Color(0, 1, 0))
