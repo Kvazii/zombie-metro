@@ -7,6 +7,7 @@ const MAX_LEVELS: int = 6
 
 var font: Font
 var screen_size: Vector2 = Vector2.ZERO
+var _started: bool = false
 
 var player_pos: Vector2
 var player_hp: float = 100.0
@@ -62,19 +63,13 @@ var upgrade_options: Array = []
 func _ready() -> void:
 	randomize()
 	font = ThemeDB.fallback_font
-	# НЕ трогаем viewport здесь — он ещё (0,0)
+	set_process(true)
+	queue_redraw()
 
 func _process(delta: float) -> void:
-	# Ждём, пока viewport получит реальный размер
-	if screen_size.x < 10.0 or screen_size.y < 10.0:
-		var vs: Vector2 = get_viewport_rect().size
-		if vs.x > 10.0 and vs.y > 10.0:
-			screen_size = vs
-			print("VIEWPORT READY: ", screen_size)
-			start_game()
+	if not _started:
 		queue_redraw()
 		return
-
 	if state == State.PLAYING:
 		update_playing(delta)
 	update_particles(delta)
@@ -438,7 +433,7 @@ func apply_upgrade(idx: int) -> void:
 	state = State.PLAYING
 
 func _input(event: InputEvent) -> void:
-	if screen_size.x < 10.0:
+	if not _started:
 		return
 	var le := make_input_local(event)
 	if state == State.PLAYING:
@@ -493,7 +488,15 @@ func handle_upgrade_tap(pos: Vector2) -> void:
 			return
 
 func _draw() -> void:
-	if screen_size.x < 10.0:
+	var vs: Vector2 = get_viewport_rect().size
+	if vs.x < 10.0 or vs.y < 10.0:
+		return
+	if screen_size != vs:
+		screen_size = vs
+	if not _started:
+		_started = true
+		print("STARTED. Viewport: ", screen_size)
+		start_game()
 		return
 	if state == State.UPGRADE:
 		draw_upgrade_screen()
@@ -625,7 +628,7 @@ func draw_ui() -> void:
 	draw_circle(fire_center, 72.0, fire_col)
 	draw_circle(fire_center, 72.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
 	draw_string(font, fire_center + Vector2(-26, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v3.1", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v3.2", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
 
 func draw_upgrade_screen() -> void:
 	if font == null:
