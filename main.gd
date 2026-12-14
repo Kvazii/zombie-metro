@@ -8,6 +8,7 @@ const MAX_LEVELS: int = 6
 var font: Font
 var screen_size: Vector2 = Vector2.ZERO
 var _started: bool = false
+var _draw_calls: int = 0
 
 var player_pos: Vector2
 var player_hp: float = 100.0
@@ -136,21 +137,47 @@ func setup_weapon(w: WeaponType) -> void:
 	current_weapon = w
 	match w:
 		WeaponType.PISTOL:
-			weapon_name = "Pistol"; base_damage = 22.0; base_fire_rate = 0.35
-			pellets = 1; spread = 0.0; pierce = 0; explosive = false
+			weapon_name = "Pistol"
+			base_damage = 22.0
+			base_fire_rate = 0.35
+			pellets = 1
+			spread = 0.0
+			pierce = 0
+			explosive = false
 		WeaponType.SMG:
-			weapon_name = "SMG"; base_damage = 12.0; base_fire_rate = 0.09
-			pellets = 1; spread = 0.06; pierce = 0; explosive = false
+			weapon_name = "SMG"
+			base_damage = 12.0
+			base_fire_rate = 0.09
+			pellets = 1
+			spread = 0.06
+			pierce = 0
+			explosive = false
 		WeaponType.SHOTGUN:
-			weapon_name = "Shotgun"; base_damage = 14.0; base_fire_rate = 0.65
-			pellets = 7; spread = 0.45; pierce = 0; explosive = false
+			weapon_name = "Shotgun"
+			base_damage = 14.0
+			base_fire_rate = 0.65
+			pellets = 7
+			spread = 0.45
+			pierce = 0
+			explosive = false
 		WeaponType.RIFLE:
-			weapon_name = "Rifle"; base_damage = 65.0; base_fire_rate = 0.75
-			pellets = 1; spread = 0.0; pierce = 3; explosive = false
+			weapon_name = "Rifle"
+			base_damage = 65.0
+			base_fire_rate = 0.75
+			pellets = 1
+			spread = 0.0
+			pierce = 3
+			explosive = false
 		WeaponType.ROCKET:
-			weapon_name = "Rocket"; base_damage = 35.0; base_fire_rate = 1.0
-			pellets = 1; spread = 0.0; pierce = 0; explosive = true
-			explode_radius = 90.0; explode_damage = 70.0
+			weapon_name = "Rocket"
+			base_damage = 35.0
+			base_fire_rate = 1.0
+			pellets = 1
+			spread = 0.0
+			pierce = 0
+			explosive = true
+			explode_radius = 90.0
+			explode_damage = 70.0
 
 func level_config() -> Dictionary:
 	match level:
@@ -338,14 +365,23 @@ func spawn_zombie() -> void:
 	var col: Color
 	match ztype:
 		0:
-			hp = 35.0 * cfg.hp_mult; spd = 80.0 * cfg.speed_mult; rad = 14.0
-			dmg = 10.0; col = Color(0.55, 0.13, 0.13)
+			hp = 35.0 * cfg.hp_mult
+			spd = 80.0 * cfg.speed_mult
+			rad = 14.0
+			dmg = 10.0
+			col = Color(0.55, 0.13, 0.13)
 		1:
-			hp = 22.0 * cfg.hp_mult; spd = 195.0 * cfg.speed_mult; rad = 11.0
-			dmg = 8.0; col = Color(0.9, 0.2, 0.25)
+			hp = 22.0 * cfg.hp_mult
+			spd = 195.0 * cfg.speed_mult
+			rad = 11.0
+			dmg = 8.0
+			col = Color(0.9, 0.2, 0.25)
 		2:
-			hp = 130.0 * cfg.hp_mult; spd = 65.0 * cfg.speed_mult; rad = 23.0
-			dmg = 24.0; col = Color(0.35, 0.1, 0.4)
+			hp = 130.0 * cfg.hp_mult
+			spd = 65.0 * cfg.speed_mult
+			rad = 23.0
+			dmg = 24.0
+			col = Color(0.35, 0.1, 0.4)
 	zombie_uid_counter += 1
 	zombies.append({
 		"uid": zombie_uid_counter, "type": ztype,
@@ -415,14 +451,19 @@ func apply_upgrade(idx: int) -> void:
 		return
 	var up: Dictionary = upgrade_options[idx]
 	match up.type:
-		"damage": damage_mult += up.value
-		"fire_rate": fire_rate_mult += up.value
+		"damage":
+			damage_mult += up.value
+		"fire_rate":
+			fire_rate_mult += up.value
 		"max_hp":
 			player_max_hp += up.value
 			player_hp = minf(player_hp + up.value, player_max_hp)
-		"speed": speed_mult += up.value
-		"pierce": pierce += up.value
-		"weapon": setup_weapon(up.value)
+		"speed":
+			speed_mult += up.value
+		"pierce":
+			pierce += up.value
+		"weapon":
+			setup_weapon(up.value)
 	upgrade_options.clear()
 	level += 1
 	bullets.clear()
@@ -488,23 +529,30 @@ func handle_upgrade_tap(pos: Vector2) -> void:
 			return
 
 func _draw() -> void:
-	var vs: Vector2 = get_viewport_rect().size
-	if vs.x < 10.0 or vs.y < 10.0:
+	_draw_calls += 1
+	# ДИАГНОСТИКА: красный квадрат в левом верхнем углу — рисуется ВСЕГДА
+	draw_rect(Rect2(50, 50, 250, 250), Color(1, 0, 0))
+
+	var s: Vector2 = get_viewport_rect().size
+	# ДИАГНОСТИКА: синий квадрат — если viewport отдаёт правильный размер
+	if s.x > 10.0 and s.y > 10.0:
+		draw_rect(Rect2(320, 50, 250, 250), Color(0, 0, 1))
+
+	if s.x < 10.0 or s.y < 10.0:
 		return
-	if screen_size != vs:
-		screen_size = vs
+
 	if not _started:
+		screen_size = s
 		_started = true
-		print("STARTED. Viewport: ", screen_size)
 		start_game()
-		return
+
 	if state == State.UPGRADE:
 		draw_upgrade_screen()
 		return
-	draw_set_transform(shake_offset)
+
 	draw_world()
-	draw_set_transform(Vector2.ZERO)
 	draw_ui()
+
 	if state == State.GAMEOVER:
 		draw_overlay("YOU DIED", Color(0.95, 0.2, 0.2), "Tap to restart")
 	elif state == State.VICTORY:
@@ -526,8 +574,6 @@ func draw_world() -> void:
 	else:
 		draw_rect(door_rect, Color(0.3, 0.3, 0.38))
 		draw_rect(door_rect, Color(0.5, 0.5, 0.6), false, 3.0)
-	if font != null:
-		draw_string(font, door_pos + Vector2(22, 22), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 	for s in switches:
 		var col := Color(0.2, 1.0, 0.4) if s.on else Color(1.0, 0.5, 0.05)
 		var pulse_size: float = 22.0 + sin(switch_pulse + s.pos.x) * 2.0
@@ -546,11 +592,6 @@ func draw_world() -> void:
 	for z in zombies:
 		draw_zombie(z)
 	draw_player()
-	if font != null:
-		for t in damage_texts:
-			var c: Color = t.color
-			c.a = t.life / t.max_life
-			draw_string(font, t.pos - Vector2(20, 0), t.text, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, c)
 
 func draw_zombie(z: Dictionary) -> void:
 	var c: Color = z.color
@@ -564,8 +605,6 @@ func draw_zombie(z: Dictionary) -> void:
 	var eye_offset: float = r * 0.38
 	draw_circle(z.pos + Vector2(-eye_offset, -r * 0.15), eye_r, Color(1.0, 0.15, 0.1))
 	draw_circle(z.pos + Vector2(eye_offset, -r * 0.15), eye_r, Color(1.0, 0.15, 0.1))
-	draw_circle(z.pos + Vector2(-eye_offset, -r * 0.15), eye_r * 0.4, Color(1.0, 0.9, 0.3))
-	draw_circle(z.pos + Vector2(eye_offset, -r * 0.15), eye_r * 0.4, Color(1.0, 0.9, 0.3))
 	if z.hp < z.max_hp:
 		var hp_pct: float = clampf(z.hp / z.max_hp, 0.0, 1.0)
 		var bar_pos := z.pos + Vector2(-r, -r - 12.0)
@@ -580,16 +619,6 @@ func draw_player() -> void:
 	draw_circle(player_pos, PLAYER_RADIUS, col)
 	draw_circle(player_pos, PLAYER_RADIUS * 0.75, col.lightened(0.4))
 	draw_circle(player_pos, PLAYER_RADIUS * 0.4, Color(1, 1, 1, 0.7))
-	if not zombies.is_empty():
-		var nd := 1e20
-		var np := player_pos
-		for z in zombies:
-			var d: float = player_pos.distance_to(z.pos)
-			if d < nd:
-				nd = d
-				np = z.pos
-		var dir: Vector2 = (np - player_pos).normalized()
-		draw_line(player_pos + dir * (PLAYER_RADIUS + 2.0), player_pos + dir * (PLAYER_RADIUS + 22.0), Color(1, 1, 1, 0.3), 3.0)
 
 func draw_ui() -> void:
 	if font == null:
@@ -628,14 +657,12 @@ func draw_ui() -> void:
 	draw_circle(fire_center, 72.0, fire_col)
 	draw_circle(fire_center, 72.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
 	draw_string(font, fire_center + Vector2(-26, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v3.2", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v3.3", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
 
 func draw_upgrade_screen() -> void:
 	if font == null:
 		return
 	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0.05, 0.03, 0.09))
-	for y in range(80, int(screen_size.y), 120):
-		draw_line(Vector2(0, y), Vector2(screen_size.x, y), Color(0.08, 0.06, 0.12), 2.0)
 	draw_string(font, Vector2(0, screen_size.y * 0.15), "LEVEL %d COMPLETE" % level, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 36, Color(0.4, 1.0, 0.5))
 	draw_string(font, Vector2(0, screen_size.y * 0.2), "Choose your upgrade", HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 20, Color(0.85, 0.85, 0.9))
 	var margin: float = screen_size.x * 0.05
@@ -664,5 +691,3 @@ func draw_overlay(title: String, title_col: Color, subtitle: String) -> void:
 	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0, 0, 0, 0.75))
 	draw_string(font, Vector2(0, screen_size.y * 0.4), title, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 54, title_col)
 	draw_multiline_string(font, Vector2(0, screen_size.y * 0.5), subtitle, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 20, -1, Color.WHITE)
-	draw_string(font, Vector2(0, screen_size.y * 0.62), "Level reached: %d/%d" % [level, MAX_LEVELS], HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 16, Color(0.8, 0.8, 0.9))
-	draw_string(font, Vector2(0, screen_size.y * 0.66), "Total kills: %d" % kills, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 16, Color(0.8, 0.8, 0.9))
