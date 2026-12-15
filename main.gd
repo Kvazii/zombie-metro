@@ -1073,4 +1073,48 @@ func draw_ui() -> void:
 	draw_string(font, Vector2(0, screen_size.y - 20), obj, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 16, Color(0.85, 0.85, 0.9))
 	if pickup_message != "" and pickup_message_timer > 0.0:
 		var alpha: float = minf(1.0, pickup_message_timer)
-		draw_rect(Rect2(screen_size.x / 2.0 - 220, 130, 440, 50), Color(
+		draw_rect(Rect2(screen_size.x / 2.0 - 220, 130, 440, 50), Color(0, 0, 0, 0.7))
+		draw_string(font, Vector2(0, 165), pickup_message, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 26, Color(1.0, 0.9, 0.3, alpha))
+	if joy_active:
+		draw_circle(joy_base, JOY_MAX_DIST, Color(1, 1, 1, 0.1))
+		draw_circle(joy_base, JOY_MAX_DIST, Color(1, 1, 1, 0.4), false, 2.0)
+		draw_circle(joy_base + joy_dir * JOY_MAX_DIST, 24.0, Color(1, 1, 1, 0.6))
+	else:
+		draw_arc(Vector2(140, screen_size.y - 140), 80.0, 0, TAU, 32, Color(1, 1, 1, 0.15), 2.0)
+	var fire_center := Vector2(screen_size.x - 140, screen_size.y - 140)
+	var fire_col := Color(1, 0.35, 0.35, 0.75) if fire_active else Color(1, 0.35, 0.35, 0.28)
+	draw_circle(fire_center, 80.0, fire_col)
+	draw_circle(fire_center, 80.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
+	draw_string(font, fire_center + Vector2(-30, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v9.2", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+
+func draw_upgrade_screen() -> void:
+	if font == null:
+		return
+	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0.05, 0.03, 0.09))
+	draw_string(font, Vector2(0, screen_size.y * 0.13), "LEVEL %d COMPLETE" % level, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 40, Color(0.4, 1.0, 0.5))
+	draw_string(font, Vector2(0, screen_size.y * 0.19), "Choose your upgrade", HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 22, Color(0.85, 0.85, 0.9))
+	var margin: float = screen_size.x * 0.15
+	var gap: float = screen_size.x * 0.04
+	var card_w: float = (screen_size.x - margin * 2.0 - gap * 2.0) / 3.0
+	var card_h: float = screen_size.y * 0.5
+	var start_x: float = margin
+	var card_y: float = screen_size.y * 0.5 - card_h * 0.5 + 20.0
+	for i in 3:
+		var cx: float = start_x + i * (card_w + gap)
+		var rect := Rect2(cx, card_y, card_w, card_h)
+		var up: Dictionary = upgrade_options[i]
+		draw_rect(rect, Color(0.2, 0.1, 0.3))
+		draw_rect(rect, Color(0.6, 0.4, 1.0), false, 3.0)
+		draw_string(font, Vector2(cx, card_y + 50), up.name, HORIZONTAL_ALIGNMENT_CENTER, card_w, 28, Color.WHITE)
+		draw_line(Vector2(cx + 15, card_y + 70), Vector2(cx + card_w - 15, card_y + 70), Color(0.6, 0.4, 1.0), 2.0)
+		draw_multiline_string(font, Vector2(cx + 16, card_y + 110), up.desc, HORIZONTAL_ALIGNMENT_LEFT, card_w - 32, 20, -1, Color(0.9, 0.9, 0.95))
+	draw_string(font, Vector2(0, screen_size.y - 40), "Tap a card to choose", HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 18, Color(0.7, 0.7, 0.8))
+
+func draw_overlay(title: String, title_col: Color, subtitle: String) -> void:
+	if font == null:
+		return
+	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0, 0, 0, 0.75))
+	draw_string(font, Vector2(0, screen_size.y * 0.4), title, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 60, title_col)
+	draw_multiline_string(font, Vector2(0, screen_size.y * 0.5), subtitle, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 22, -1, Color.WHITE)
+	draw_string(font, Vector2(0, screen_size.y * 0.62), "Level: %d  Kills: %d" % [level, kills], HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 18, Color(0.8, 0.8, 0.9))
