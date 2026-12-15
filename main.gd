@@ -13,187 +13,187 @@ var wall_rects: Array = []
 var cell_w: float = 0.0
 var cell_h: float = 0.0
 
-# ====== PIXEL SPRITES (2 кадра ходьбы) ======
+# ====== PIXEL SPRITES ======
 const SPRITE_PLAYER_F0 := [
 	"................",
-	"......HHHHHHHH..",
-	".....HHHHHHHHHH.",
-	".....HSSSSSSSSH.",
-	".....HSESSSSESH.",
-	".....HSSSSSSSSH.",
-	"......SSSSSSSS..",
-	".....BBBBBBBBBB.",
-	"....BBBBBBBBBBBB",
-	"....SBBBBBBBBBSS",
-	"....BBBBBBBBBBBB",
-	"....BBBBBBBBBBBB",
-	"....GGGGGGGGGGGG",
-	".....BB......BB.",
-	".....LL......BB.",
-	".....LLL.....LL.",
+	".......HHHH.....",
+	"......HHHHHH....",
+	"......HSSSSH....",
+	"......HSESSH....",
+	"......HSSSSH....",
+	".......SSSS.....",
+	"......BBBBBB....",
+	".....SBBBBBBS...",
+	".....SBBBBBBS...",
+	"......BBBBBB....",
+	"......BBBBBB....",
+	"......GGGGGG....",
+	"......BB..BB....",
+	"......LL..BB....",
+	"......LL..LL....",
 ]
 
 const SPRITE_PLAYER_F1 := [
 	"................",
-	"......HHHHHHHH..",
-	".....HHHHHHHHHH.",
-	".....HSSSSSSSSH.",
-	".....HSESSSSESH.",
-	".....HSSSSSSSSH.",
-	"......SSSSSSSS..",
-	".....BBBBBBBBBB.",
-	"....BBBBBBBBBBBB",
-	"....SBBBBBBBBBSS",
-	"....BBBBBBBBBBBB",
-	"....BBBBBBBBBBBB",
-	"....GGGGGGGGGGGG",
-	".....BB......BB.",
-	".....BB......LL.",
-	".....LL.....LLL.",
+	".......HHHH.....",
+	"......HHHHHH....",
+	"......HSSSSH....",
+	"......HSESSH....",
+	"......HSSSSH....",
+	".......SSSS.....",
+	"......BBBBBB....",
+	".....SBBBBBBS...",
+	".....SBBBBBBS...",
+	"......BBBBBB....",
+	"......BBBBBB....",
+	"......GGGGGG....",
+	"......BB..BB....",
+	"......BB..LL....",
+	"......LL..LL....",
 ]
 
 const SPRITE_WALKER_F0 := [
 	"............",
+	".....HHHH...",
 	"....HHHHHH..",
-	"...HHHHHHHH.",
-	"...HSSSSSSS.",
-	"...HSESSSES.",
-	"...HSSSSSSS.",
-	"....SSSSSS..",
-	"...BBBBBBBB.",
-	"..SBBBBBBBS.",
-	"..BBBBBBBBB.",
-	"...BB......B",
-	"...LL......L",
+	"....HSSSSH..",
+	"....HSESSH..",
+	"....HSSSSH..",
+	".....SSSS...",
+	"....BBBBBB..",
+	"...SBBBBBBS.",
+	"...SBBBBBBS.",
+	"....BB..BB..",
+	"....LL..BB..",
 ]
 
 const SPRITE_WALKER_F1 := [
 	"............",
+	".....HHHH...",
 	"....HHHHHH..",
-	"...HHHHHHHH.",
-	"...HSSSSSSS.",
-	"...HSESSSES.",
-	"...HSSSSSSS.",
-	"....SSSSSS..",
-	"...BBBBBBBB.",
-	"..SBBBBBBBS.",
-	"..BBBBBBBBB.",
-	"...B......BB",
-	"...L......LL",
+	"....HSSSSH..",
+	"....HSESSH..",
+	"....HSSSSH..",
+	".....SSSS...",
+	"....BBBBBB..",
+	"...SBBBBBBS.",
+	"...SBBBBBBS.",
+	"....BB..BB..",
+	"....BB..LL..",
 ]
 
 const SPRITE_RUNNER_F0 := [
 	"............",
 	"......HHHH..",
 	".....HHHHHH.",
-	".....HSSSSS.",
-	".....HSESSS.",
-	".....HSSSSS.",
+	".....HSSSSH.",
+	".....HSESSH.",
+	".....HSSSSH.",
 	"......SSSS..",
 	".....BBBBB..",
 	"....SBBBBBS.",
-	"....BBBBBBB.",
-	".....BB..BB.",
-	".....LL..BB.",
+	"....SBBBBBS.",
+	".....BB.BB..",
+	".....LL.BB..",
 ]
 
 const SPRITE_RUNNER_F1 := [
 	"............",
 	"......HHHH..",
 	".....HHHHHH.",
-	".....HSSSSS.",
-	".....HSESSS.",
-	".....HSSSSS.",
+	".....HSSSSH.",
+	".....HSESSH.",
+	".....HSSSSH.",
 	"......SSSS..",
 	".....BBBBB..",
 	"....SBBBBBS.",
-	"....BBBBBBB.",
-	".....BB..BB.",
-	".....BB..LL.",
+	"....SBBBBBS.",
+	".....BB.BB..",
+	".....BB.LL..",
 ]
 
 const SPRITE_BRUTE_F0 := [
 	"................",
+	"......HHHHHH....",
 	".....HHHHHHHH...",
-	"....HHHHHHHHHH..",
-	"....HSSSSSSSSH..",
-	"....HSESSSSESH..",
-	"....HSSSSSSSSH..",
-	".....SSSSSSSS...",
+	".....HSSSSSSH...",
+	".....HSESSSEH...",
+	".....HSSSSSSH...",
+	"......SSSSSS....",
 	"....BBBBBBBBBB..",
 	"...SBBBBBBBBBBS.",
-	"...BBBBBBBBBBBB.",
-	"...BBBBBBBBBBBB.",
-	"...BBBBBBBBBBBB.",
-	"...GGGGGGGGGGGG.",
-	"....BB......BB..",
-	"....LL......BB..",
-	"....LLL.....LL..",
+	"...SBBBBBBBBBBS.",
+	"....BBBBBBBBBB..",
+	"....BBBBBBBBBB..",
+	"....GGGGGGGGGG..",
+	".....BB....BB...",
+	".....LL....BB...",
+	".....LL....LL...",
 ]
 
 const SPRITE_BRUTE_F1 := [
 	"................",
+	"......HHHHHH....",
 	".....HHHHHHHH...",
-	"....HHHHHHHHHH..",
-	"....HSSSSSSSSH..",
-	"....HSESSSSESH..",
-	"....HSSSSSSSSH..",
-	".....SSSSSSSS...",
+	".....HSSSSSSH...",
+	".....HSESSSEH...",
+	".....HSSSSSSH...",
+	"......SSSSSS....",
 	"....BBBBBBBBBB..",
 	"...SBBBBBBBBBBS.",
-	"...BBBBBBBBBBBB.",
-	"...BBBBBBBBBBBB.",
-	"...BBBBBBBBBBBB.",
-	"...GGGGGGGGGGGG.",
-	"....BB......BB..",
-	"....BB......LL..",
-	"....LL.....LLL..",
+	"...SBBBBBBBBBBS.",
+	"....BBBBBBBBBB..",
+	"....BBBBBBBBBB..",
+	"....GGGGGGGGGG..",
+	".....BB....BB...",
+	".....BB....LL...",
+	".....LL....LL...",
 ]
 
 const SPRITE_BOSS_F0 := [
 	"....................",
+	".......HHHHHHHH.....",
 	"......HHHHHHHHHH....",
-	".....HHHHHHHHHHHH...",
-	"....HHHHHHHHHHHHHH..",
-	"....HHSSSSSSSSSSHH..",
-	"....HSSSSSSSSSSSSH..",
-	"....HSSESSSSSSESSH..",
-	"....HSSSSSSSSSSSSH..",
-	"....HSSSSSSSSSSSSH..",
-	"....HSSSMMMMMMSSSH..",
-	".....SSSSSSSSSSSS...",
-	"....BBBBBBBBBBBBBB..",
-	"...SBBBBBBBBBBBBBBS.",
-	"...BBBBBBBBBBBBBBBB.",
-	"...BBBBBBBBBBBBBBBB.",
-	"...BBBBBBBBBBBBBBBB.",
-	"...GGGGGGGGGGGGGGGG.",
-	"....BBB........BBB..",
-	"....LLL........BBB..",
-	"....LLLL.......LLL..",
+	"......HSSSSSSSSH....",
+	"......HSESSSSESH....",
+	"......HSSSSSSSSH....",
+	"......HSSMMMMSSH....",
+	".......SSSSSSSS.....",
+	".....BBBBBBBBBBBB...",
+	"....SBBBBBBBBBBBBS..",
+	"....SBBBBBBBBBBBBS..",
+	".....BBBBBBBBBBBB...",
+	".....BBBBBBBBBBBB...",
+	".....BBBBBBBBBBBB...",
+	".....GGGGGGGGGGGG...",
+	"......BB......BB....",
+	"......BB......BB....",
+	"......LL......BB....",
+	"......LL......LL....",
+	".....LLL......LLL...",
 ]
 
 const SPRITE_BOSS_F1 := [
 	"....................",
+	".......HHHHHHHH.....",
 	"......HHHHHHHHHH....",
-	".....HHHHHHHHHHHH...",
-	"....HHHHHHHHHHHHHH..",
-	"....HHSSSSSSSSSSHH..",
-	"....HSSSSSSSSSSSSH..",
-	"....HSSESSSSSSESSH..",
-	"....HSSSSSSSSSSSSH..",
-	"....HSSSSSSSSSSSSH..",
-	"....HSSSMMMMMMSSSH..",
-	".....SSSSSSSSSSSS...",
-	"....BBBBBBBBBBBBBB..",
-	"...SBBBBBBBBBBBBBBS.",
-	"...BBBBBBBBBBBBBBBB.",
-	"...BBBBBBBBBBBBBBBB.",
-	"...BBBBBBBBBBBBBBBB.",
-	"...GGGGGGGGGGGGGGGG.",
-	"....BBB........BBB..",
-	"....BBB........LLL..",
-	"....LLL.......LLLL..",
+	"......HSSSSSSSSH....",
+	"......HSESSSSESH....",
+	"......HSSSSSSSSH....",
+	"......HSSMMMMSSH....",
+	".......SSSSSSSS.....",
+	".....BBBBBBBBBBBB...",
+	"....SBBBBBBBBBBBBS..",
+	"....SBBBBBBBBBBBBS..",
+	".....BBBBBBBBBBBB...",
+	".....BBBBBBBBBBBB...",
+	".....BBBBBBBBBBBB...",
+	".....GGGGGGGGGGGG...",
+	"......BB......BB....",
+	"......BB......BB....",
+	"......BB......LL....",
+	"......LL......LL....",
+	".....LLL......LLL...",
 ]
 
 var tex_player_frames: Array = []
@@ -241,6 +241,13 @@ var damage_texts: Array = []
 var crates: Array = []
 var blood_pool: Array = []
 var kills: int = 0
+
+# Ambient + FX
+var dust: Array = []
+var shells: Array = []
+var explosion_rings: Array = []
+var floor_details: Array = []
+var damage_flash: float = 0.0
 
 var switches: Array = []
 var door_pos: Vector2 = Vector2.ZERO
@@ -393,8 +400,35 @@ func play_sfx(s: AudioStreamWAV, vol: float = 0.0) -> void:
 	p.finished.connect(p.queue_free)
 
 func vib(_duration: int) -> void:
-	# Виброотключено (вызывает вылет на некоторых устройствах)
 	pass
+
+func init_ambient() -> void:
+	dust.clear()
+	for i in 25:
+		dust.append({
+			"pos": Vector2(randf() * screen_size.x, randf() * screen_size.y),
+			"vel": Vector2(randf_range(-6, 6), randf_range(-12, -3)),
+			"life": randf_range(4, 10),
+			"max_life": randf_range(4, 10),
+			"radius": randf_range(2.0, 3.5)
+		})
+
+func generate_floor_details() -> void:
+	floor_details.clear()
+	var tile_size := 80.0
+	var tile_cols := int(screen_size.x / tile_size) + 1
+	var tile_rows := int(screen_size.y / tile_size) + 1
+	for i in 25:
+		var tx := randi() % tile_cols
+		var ty := randi() % tile_rows
+		var px := tx * tile_size + randf_range(10, tile_size - 10)
+		var py := ty * tile_size + randf_range(10, tile_size - 10)
+		var t := randi() % 3
+		floor_details.append({
+			"pos": Vector2(px, py),
+			"type": t,
+			"size": randf_range(0.7, 1.3)
+		})
 
 func _process(delta: float) -> void:
 	if not _started:
@@ -410,6 +444,11 @@ func _process(delta: float) -> void:
 			boss_message = ""
 	if muzzle_flash_timer > 0.0:
 		muzzle_flash_timer -= delta
+	if damage_flash > 0.0:
+		damage_flash = maxf(0.0, damage_flash - delta * 3.0)
+	update_dust(delta)
+	update_shells(delta)
+	update_explosion_rings(delta)
 	if state == State.PLAYING:
 		switch_pulse += delta * 4.0
 		update_player(delta)
@@ -430,6 +469,49 @@ func _process(delta: float) -> void:
 		else:
 			shake_offset = Vector2.ZERO
 	queue_redraw()
+
+func update_dust(delta: float) -> void:
+	for d in dust:
+		d.pos += d.vel * delta
+		d.vel.x += randf_range(-8, 8) * delta
+		d.life -= delta
+		if d.life <= 0.0 or d.pos.y < -20.0 or d.pos.x < -20.0 or d.pos.x > screen_size.x + 20.0:
+			d.pos = Vector2(randf() * screen_size.x, screen_size.y + 10)
+			d.vel = Vector2(randf_range(-8, 8), randf_range(-25, -8))
+			d.life = randf_range(5, 12)
+			d.max_life = d.life
+
+func update_shells(delta: float) -> void:
+	for i in range(shells.size() - 1, -1, -1):
+		var s = shells[i]
+		s.pos += s.vel * delta
+		s.vel.y += 500.0 * delta
+		s.vel *= 0.97
+		s.rot += s.rot_speed * delta
+		s.life -= delta
+		if s.life <= 0.0:
+			shells.remove_at(i)
+
+func update_explosion_rings(delta: float) -> void:
+	for i in range(explosion_rings.size() - 1, -1, -1):
+		var r = explosion_rings[i]
+		r.life -= delta
+		r.radius = r.max_radius * (1.0 - r.life / r.max_life)
+		if r.life <= 0.0:
+			explosion_rings.remove_at(i)
+
+func spawn_shell(fire_dir: Vector2) -> void:
+	var perp := Vector2(-fire_dir.y, fire_dir.x)
+	if randf() < 0.5:
+		perp = -perp
+	shells.append({
+		"pos": player_pos + fire_dir * 20.0,
+		"vel": perp * randf_range(80, 150) + Vector2(randf_range(-30, 30), randf_range(-80, -30)),
+		"rot": randf() * TAU,
+		"rot_speed": randf_range(-15, 15),
+		"life": 1.2,
+		"max_life": 1.2
+	})
 
 func level_config() -> Dictionary:
 	match level:
@@ -515,6 +597,7 @@ func setup_level() -> void:
 	damage_cooldown = 0.0
 	fire_cooldown = 0.0
 	muzzle_flash_timer = 0.0
+	damage_flash = 0.0
 	var door_cx = MAZE_COLS / 2
 	var door_cy = 0
 	door_pos = cell_center(door_cx, door_cy)
@@ -526,6 +609,8 @@ func setup_level() -> void:
 	particles.clear()
 	damage_texts.clear()
 	blood_pool.clear()
+	shells.clear()
+	explosion_rings.clear()
 	var used_cells = [start_cy * MAZE_COLS + start_cx, door_cy * MAZE_COLS + door_cx]
 	var attempts = 0
 	while switches.size() < 3 and attempts < 200:
@@ -577,11 +662,14 @@ func setup_level() -> void:
 			"walk_phase": randf() * TAU,
 			"angle": 0.0,
 			"is_boss": true,
-			"next_shot": 2.0
+			"next_shot": 2.0,
+			"blood_timer": 1.0
 		})
 		boss_message = "BOSS! Kill the alpha zombie!"
 		boss_message_timer = 4.0
 	spawn_timer = 1.0
+	init_ambient()
+	generate_floor_details()
 
 func update_crates() -> void:
 	for c in crates:
@@ -602,7 +690,7 @@ func add_blood(pos: Vector2, size: float, alpha: float) -> void:
 		"r": size * randf_range(0.8, 1.3),
 		"a": alpha
 	})
-	if blood_pool.size() > 80:
+	if blood_pool.size() > 70:
 		blood_pool.pop_front()
 
 func generate_maze() -> void:
@@ -793,16 +881,25 @@ func update_shooting(delta: float) -> void:
 			"life": 2.0,
 			"enemy": false
 		})
+		spawn_shell(base_dir)
 	fire_cooldown = base_fire_rate / fire_rate_mult
-	muzzle_flash_timer = 0.06
+	muzzle_flash_timer = 0.07
 	play_sfx(sfx_shoot, -12.0)
-	for i in 5:
+	for i in 7:
 		particles.append({
 			"pos": player_pos + base_dir * (PLAYER_RADIUS + 16.0),
-			"vel": base_dir.rotated(randf_range(-0.6, 0.6)) * randf_range(120, 250),
-			"life": 0.15, "max_life": 0.15,
+			"vel": base_dir.rotated(randf_range(-0.7, 0.7)) * randf_range(140, 280),
+			"life": 0.18, "max_life": 0.18,
 			"color": Color(1.0, 0.85, 0.3),
-			"radius": randf_range(2.0, 4.0)
+			"radius": randf_range(2.0, 4.5)
+		})
+	for i in 3:
+		particles.append({
+			"pos": player_pos + base_dir * (PLAYER_RADIUS + 20.0),
+			"vel": base_dir * randf_range(30, 80) + Vector2(randf_range(-30, 30), randf_range(-50, -10)),
+			"life": 0.4, "max_life": 0.4,
+			"color": Color(0.5, 0.5, 0.55),
+			"radius": randf_range(4.0, 7.0)
 		})
 
 func update_bullets(delta: float) -> void:
@@ -822,6 +919,7 @@ func update_bullets(delta: float) -> void:
 				if damage_cooldown <= 0.0:
 					player_hp -= b.damage
 					damage_cooldown = 0.7
+					damage_flash = 1.0
 					screen_shake = 12.0
 					emit_particles(player_pos, Color(0.9, 0.15, 0.15), 8, 200.0)
 					play_sfx(sfx_hurt, -6.0)
@@ -861,7 +959,8 @@ func update_bullets(delta: float) -> void:
 func damage_zombie(z: Dictionary, dmg: float, hit_pos: Vector2) -> void:
 	z.hp -= dmg
 	z.hit_flash = 0.15
-	emit_particles(hit_pos, Color(0.9, 0.15, 0.15), 5, 150.0)
+	emit_particles(hit_pos, Color(1.0, 0.85, 0.3), 6, 240.0)
+	emit_particles(hit_pos, Color(0.9, 0.15, 0.15), 5, 180.0)
 	damage_texts.append({
 		"pos": hit_pos, "text": str(int(dmg)),
 		"life": 0.6, "max_life": 0.6,
@@ -869,8 +968,9 @@ func damage_zombie(z: Dictionary, dmg: float, hit_pos: Vector2) -> void:
 	})
 	if z.hp <= 0.0:
 		var was_boss: bool = z.get("is_boss", false)
-		emit_particles(z.pos, Color(0.9, 0.15, 0.15), 18, 280.0)
-		emit_particles(z.pos, Color(0.4, 0.05, 0.05), 10, 200.0)
+		emit_particles(z.pos, Color(0.9, 0.15, 0.15), 20, 300.0)
+		emit_particles(z.pos, Color(0.4, 0.05, 0.05), 12, 220.0)
+		emit_particles(z.pos, Color(1.0, 0.7, 0.3), 8, 260.0)
 		add_blood(z.pos, z.radius * 1.1, 0.45)
 		add_blood(z.pos, z.radius * 0.6, 0.35)
 		play_sfx(sfx_death, -8.0)
@@ -882,19 +982,26 @@ func damage_zombie(z: Dictionary, dmg: float, hit_pos: Vector2) -> void:
 			boss_message_timer = 3.0
 
 func do_explosion(pos: Vector2, radius: float, dmg: float) -> void:
+	explosion_rings.append({
+		"pos": pos,
+		"radius": 5.0,
+		"max_radius": radius,
+		"life": 0.4,
+		"max_life": 0.4
+	})
 	var targets: Array = []
 	for z in zombies:
 		if z.pos.distance_to(pos) < radius:
 			targets.append(z)
 	for z in targets:
 		damage_zombie(z, dmg, z.pos)
-	for i in 24:
+	for i in 28:
 		particles.append({
 			"pos": pos,
-			"vel": Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(200, 450),
-			"life": 0.4, "max_life": 0.4,
+			"vel": Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(200, 500),
+			"life": 0.5, "max_life": 0.5,
 			"color": Color(1.0, 0.55, 0.15),
-			"radius": randf_range(3.0, 7.0)
+			"radius": randf_range(3.0, 8.0)
 		})
 	screen_shake = 15.0
 
@@ -905,6 +1012,10 @@ func update_zombies(delta: float) -> void:
 		z.walk_phase += delta * 8.0
 		if z.hit_flash > 0.0:
 			z.hit_flash -= delta
+		z.blood_timer -= delta
+		if z.blood_timer <= 0.0:
+			z.blood_timer = randf_range(2.0, 4.5)
+			add_blood(z.pos, 5.0, 0.18)
 		var dir: Vector2 = (player_pos - z.pos).normalized()
 		z.angle = dir.angle()
 		var v = dir * z.speed * delta
@@ -940,6 +1051,7 @@ func update_zombies(delta: float) -> void:
 			if damage_cooldown <= 0.0:
 				player_hp -= z.damage
 				damage_cooldown = 0.7
+				damage_flash = 1.0
 				screen_shake = 12.0
 				emit_particles(player_pos, Color(0.9, 0.15, 0.15), 8, 200.0)
 				add_blood(player_pos, 14.0, 0.3)
@@ -1013,7 +1125,8 @@ func spawn_zombie() -> void:
 		"hit_flash": 0.0,
 		"wobble": randf() * TAU,
 		"walk_phase": randf() * TAU,
-		"angle": 0.0
+		"angle": 0.0,
+		"blood_timer": randf_range(1.0, 3.0)
 	})
 
 func emit_particles(pos: Vector2, color: Color, count: int, max_speed: float) -> void:
@@ -1156,6 +1269,8 @@ func _draw() -> void:
 	draw_set_transform(shake_offset)
 	draw_world()
 	draw_set_transform(Vector2.ZERO)
+	if damage_flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, screen_size), Color(1.0, 0.0, 0.0, damage_flash * 0.35))
 	draw_vignette()
 	draw_ui()
 	if state == State.GAMEOVER:
@@ -1164,31 +1279,140 @@ func _draw() -> void:
 		draw_overlay("VICTORY!", Color(0.3, 1.0, 0.4), "All %d levels survived!\nTap to play again" % MAX_LEVELS)
 
 func draw_vignette() -> void:
-	var vig: float = 90.0
-	var c: Color = Color(0, 0, 0, 0.35)
+	var vig: float = 100.0
+	var c: Color = Color(0, 0, 0, 0.4)
 	draw_rect(Rect2(0, 0, screen_size.x, vig), c)
 	draw_rect(Rect2(0, screen_size.y - vig, screen_size.x, vig), c)
 	draw_rect(Rect2(0, 0, vig, screen_size.y), c)
 	draw_rect(Rect2(screen_size.x - vig, 0, vig, screen_size.y), c)
 
 func draw_world() -> void:
-	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0.06, 0.05, 0.08))
-	for tx in range(0, int(screen_size.x / 80) + 1):
-		for ty in range(0, int(screen_size.y / 80) + 1):
-			var col := Color(0.08, 0.07, 0.11) if (tx + ty) % 2 == 0 else Color(0.05, 0.04, 0.07)
-			draw_rect(Rect2(tx * 80, ty * 80, 78, 78), col)
+	draw_floor()
+	draw_floor_details()
+	draw_player_light()
 	for bp in blood_pool:
 		var c := Color(0.4, 0.04, 0.04, bp.a)
 		draw_circle(bp.pos, bp.r, c)
 		draw_circle(bp.pos + Vector2(-bp.r * 0.2, -bp.r * 0.2), bp.r * 0.8, Color(0.55, 0.06, 0.06, bp.a))
 		draw_circle(bp.pos + Vector2(bp.r * 0.3, bp.r * 0.2), bp.r * 0.5, Color(0.3, 0.02, 0.02, bp.a))
+	draw_dust()
 	for w in wall_rects:
-		draw_rect(w, Color(0.28, 0.25, 0.34))
-		draw_rect(Rect2(w.position.x, w.position.y, w.size.x, 4), Color(0.5, 0.45, 0.6))
-		draw_rect(Rect2(w.position.x, w.position.y + w.size.y - 4, w.size.x, 4), Color(0.15, 0.12, 0.2))
-		draw_rect(Rect2(w.position.x, w.position.y, 4, w.size.y), Color(0.42, 0.37, 0.52))
-		draw_rect(Rect2(w.position.x + w.size.x - 4, w.position.y, 4, w.size.y), Color(0.18, 0.15, 0.25))
-		draw_rect(w, Color(0.55, 0.5, 0.65, 0.4), false, 1.0)
+		draw_wall(w)
+	draw_door()
+	for sw in switches:
+		draw_switch(sw)
+	for c in crates:
+		draw_crate(c)
+	draw_shells()
+	for p in particles:
+		var c: Color = p.color
+		c.a = p.life / p.max_life
+		draw_circle(p.pos, p.radius, c)
+	for b in bullets:
+		if b.get("enemy", false):
+			draw_circle(b.pos, 11.0, Color(0.7, 0.2, 1.0, 0.4))
+			draw_circle(b.pos, 7.0, Color(0.9, 0.3, 1.0))
+			draw_circle(b.pos, 3.0, Color(1.0, 0.7, 1.0))
+		else:
+			var dir: Vector2 = b.vel.normalized()
+			var tail: Vector2 = b.pos - dir * 22.0
+			draw_line(tail, b.pos, Color(1.0, 0.85, 0.3, 0.5), 7.0)
+			draw_line(tail, b.pos, Color(1.0, 0.95, 0.5), 3.0)
+			draw_circle(b.pos, 5.0, Color(1.0, 1.0, 0.9))
+	for r in explosion_rings:
+		var alpha: float = r.life / r.max_life
+		draw_arc(r.pos, r.radius, 0, TAU, 32, Color(1.0, 0.75, 0.25, alpha), 5.0)
+		draw_arc(r.pos, r.radius * 0.7, 0, TAU, 32, Color(1.0, 0.9, 0.5, alpha * 0.6), 3.0)
+	for z in zombies:
+		draw_zombie(z)
+	draw_player()
+	if font != null:
+		for t in damage_texts:
+			var c: Color = t.color
+			c.a = t.life / t.max_life
+			draw_string(font, t.pos - Vector2(20, 0), t.text, HORIZONTAL_ALIGNMENT_CENTER, 40, 20, c)
+	# Reticle
+	if not zombies.is_empty():
+		var nd := 1e20
+		var np := player_pos
+		for z in zombies:
+			var d: float = player_pos.distance_to(z.pos)
+			if d < nd:
+				nd = d
+				np = z.pos
+		var dir: Vector2 = (np - player_pos).normalized()
+		draw_arc(player_pos + dir * (PLAYER_RADIUS + 35.0), 8.0, -0.6, 0.6, 8, Color(1, 0.9, 0.3, 0.7), 2.5)
+		draw_arc(player_pos + dir * (PLAYER_RADIUS + 35.0), 8.0, PI - 0.6, PI + 0.6, 8, Color(1, 0.9, 0.3, 0.7), 2.5)
+
+func draw_floor() -> void:
+	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0.06, 0.05, 0.08))
+	var tile := 80.0
+	for tx in range(0, int(screen_size.x / tile) + 1):
+		for ty in range(0, int(screen_size.y / tile) + 1):
+			var alt := (tx + ty) % 2 == 0
+			var col := Color(0.10, 0.09, 0.13) if alt else Color(0.07, 0.06, 0.10)
+			draw_rect(Rect2(tx * tile, ty * tile, tile - 2, tile - 2), col)
+			draw_rect(Rect2(tx * tile, ty * tile + tile - 2, tile, 2), Color(0.03, 0.02, 0.04))
+			draw_rect(Rect2(tx * tile + tile - 2, ty * tile, 2, tile), Color(0.03, 0.02, 0.04))
+			draw_rect(Rect2(tx * tile + 4, ty * tile + 4, 16, 3), Color(0.14, 0.13, 0.17))
+			draw_rect(Rect2(tx * tile + 4, ty * tile + 4, 3, 10), Color(0.14, 0.13, 0.17))
+
+func draw_floor_details() -> void:
+	for d in floor_details:
+		var pos: Vector2 = d.pos
+		var s: float = d.size
+		match d.type:
+			0:
+				draw_line(pos, pos + Vector2(15 * s, 8 * s), Color(0.03, 0.02, 0.04), 1.5)
+				draw_line(pos + Vector2(15 * s, 8 * s), pos + Vector2(22 * s, 6 * s), Color(0.03, 0.02, 0.04), 1.5)
+			1:
+				draw_rect(Rect2(pos.x - 8 * s, pos.y - 8 * s, 16 * s, 16 * s), Color(0.04, 0.03, 0.05))
+				for k in 3:
+					draw_line(
+						Vector2(pos.x - 6 * s, pos.y - 4 * s + k * 4 * s),
+						Vector2(pos.x + 6 * s, pos.y - 4 * s + k * 4 * s),
+						Color(0.15, 0.13, 0.18), 1.5
+					)
+			2:
+				draw_circle(pos, 4 * s, Color(0.35, 0.05, 0.05, 0.5))
+
+func draw_player_light() -> void:
+	var g := 200.0
+	draw_circle(player_pos, g, Color(1.0, 0.85, 0.5, 0.04))
+	draw_circle(player_pos, g * 0.75, Color(1.0, 0.85, 0.5, 0.07))
+	draw_circle(player_pos, g * 0.5, Color(1.0, 0.85, 0.5, 0.11))
+	draw_circle(player_pos, g * 0.3, Color(1.0, 0.9, 0.6, 0.16))
+	for sw in switches:
+		var col: Color = Color(0.2, 1.0, 0.4) if sw.on else Color(1.0, 0.5, 0.05)
+		draw_circle(sw.pos, 60.0, Color(col.r, col.g, col.b, 0.12))
+		draw_circle(sw.pos, 40.0, Color(col.r, col.g, col.b, 0.20))
+	if door_open:
+		draw_circle(door_pos, 80.0, Color(0.3, 1.0, 0.4, 0.15))
+		draw_circle(door_pos, 50.0, Color(0.3, 1.0, 0.4, 0.25))
+
+func draw_wall(w: Rect2) -> void:
+	draw_rect(w, Color(0.28, 0.25, 0.34))
+	var mortar_col := Color(0.18, 0.15, 0.22, 0.85)
+	var y := w.position.y + 12.0
+	while y < w.position.y + w.size.y - 4:
+		draw_rect(Rect2(w.position.x + 3, y, w.size.x - 6, 1), mortar_col)
+		y += 12.0
+	var row := 0
+	var cy := w.position.y
+	while cy < w.position.y + w.size.y - 4:
+		var offset := 20.0 if row % 2 == 0 else 0.0
+		var x := w.position.x + offset + 20.0
+		while x < w.position.x + w.size.x - 4:
+			draw_rect(Rect2(x, cy + 4, 1, 8), mortar_col)
+			x += 40.0
+		cy += 12.0
+		row += 1
+	draw_rect(Rect2(w.position.x, w.position.y, w.size.x, 4), Color(0.5, 0.45, 0.6))
+	draw_rect(Rect2(w.position.x, w.position.y + w.size.y - 4, w.size.x, 4), Color(0.15, 0.12, 0.2))
+	draw_rect(Rect2(w.position.x, w.position.y, 4, w.size.y), Color(0.42, 0.37, 0.52))
+	draw_rect(Rect2(w.position.x + w.size.x - 4, w.position.y, 4, w.size.y), Color(0.18, 0.15, 0.25))
+
+func draw_door() -> void:
 	if door_open:
 		draw_circle(door_pos + Vector2(4, 8), 42.0, Color(0, 0, 0, 0.5))
 		draw_circle(door_pos, 50.0, Color(0.15, 0.5, 0.2, 0.3))
@@ -1203,40 +1427,29 @@ func draw_world() -> void:
 		draw_circle(door_pos + Vector2(-8, -8), 12.0, Color(0.55, 0.55, 0.65))
 	if font != null:
 		draw_string(font, door_pos - Vector2(22, -6), "EXIT", HORIZONTAL_ALIGNMENT_CENTER, 44, 16, Color.WHITE)
-	for sw in switches:
-		var col := Color(0.2, 1.0, 0.4) if sw.on else Color(1.0, 0.5, 0.05)
-		var pulse_size: float = 26.0 + sin(switch_pulse + sw.pos.x) * 2.0
-		draw_circle(sw.pos, pulse_size * 2.0, Color(col.r, col.g, col.b, 0.12))
-		draw_circle(sw.pos, pulse_size * 1.5, Color(col.r, col.g, col.b, 0.22))
-		draw_circle(sw.pos + Vector2(3, 6), pulse_size, Color(0, 0, 0, 0.4))
-		draw_circle(sw.pos, pulse_size, col.darkened(0.5))
-		draw_circle(sw.pos + Vector2(-4, -4), pulse_size * 0.7, col)
-		draw_circle(sw.pos + Vector2(-4, -4), 10.0, Color(1, 1, 1, 0.7))
-	for c in crates:
-		draw_crate(c)
-	for p in particles:
-		var c: Color = p.color
-		c.a = p.life / p.max_life
-		draw_circle(p.pos, p.radius, c)
-	for b in bullets:
-		if b.get("enemy", false):
-			draw_circle(b.pos, 9.0, Color(0.7, 0.2, 1.0, 0.5))
-			draw_circle(b.pos, 6.0, Color(0.9, 0.3, 1.0))
-			draw_circle(b.pos, 3.0, Color(1.0, 0.7, 1.0))
-		else:
-			var dir: Vector2 = b.vel.normalized()
-			var tail: Vector2 = b.pos - dir * 20.0
-			draw_line(tail, b.pos, Color(1.0, 0.85, 0.3, 0.6), 6.0)
-			draw_line(tail, b.pos, Color(1.0, 0.95, 0.5), 3.0)
-			draw_circle(b.pos, 5.0, Color(1.0, 1.0, 0.9))
-	for z in zombies:
-		draw_zombie(z)
-	draw_player()
-	if font != null:
-		for t in damage_texts:
-			var c: Color = t.color
-			c.a = t.life / t.max_life
-			draw_string(font, t.pos - Vector2(20, 0), t.text, HORIZONTAL_ALIGNMENT_CENTER, 40, 20, c)
+
+func draw_switch(sw: Dictionary) -> void:
+	var col := Color(0.2, 1.0, 0.4) if sw.on else Color(1.0, 0.5, 0.05)
+	var pulse_size: float = 26.0 + sin(switch_pulse + sw.pos.x) * 2.0
+	draw_circle(sw.pos, pulse_size * 2.0, Color(col.r, col.g, col.b, 0.1))
+	draw_circle(sw.pos, pulse_size * 1.5, Color(col.r, col.g, col.b, 0.18))
+	draw_circle(sw.pos + Vector2(3, 6), pulse_size, Color(0, 0, 0, 0.4))
+	draw_circle(sw.pos, pulse_size, col.darkened(0.5))
+	draw_circle(sw.pos + Vector2(-4, -4), pulse_size * 0.7, col)
+	draw_circle(sw.pos + Vector2(-4, -4), 10.0, Color(1, 1, 1, 0.7))
+
+func draw_dust() -> void:
+	for d in dust:
+		var alpha: float = minf(1.0, d.life / d.max_life) * 0.35
+		draw_circle(d.pos, d.radius, Color(0.7, 0.65, 0.5, alpha))
+
+func draw_shells() -> void:
+	for s in shells:
+		var alpha: float = minf(1.0, s.life / s.max_life * 2.0)
+		draw_set_transform(s.pos, s.rot, Vector2.ONE)
+		draw_rect(Rect2(-4, -2, 8, 4), Color(0.85, 0.75, 0.35, alpha))
+		draw_rect(Rect2(-4, -2, 8, 1), Color(1.0, 0.9, 0.5, alpha))
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func draw_crate(c: Dictionary) -> void:
 	var pos: Vector2 = c.pos
@@ -1270,11 +1483,12 @@ func draw_zombie(z: Dictionary) -> void:
 		2: frames = tex_brute_frames
 		3: frames = tex_boss_frames
 	draw_set_transform(pos + Vector2(4, r * 0.6), 0, Vector2(1, 0.5))
-	draw_circle(Vector2.ZERO, r * 1.1, Color(0, 0, 0, 0.5))
+	draw_circle(Vector2.ZERO, r * 1.15, Color(0, 0, 0, 0.55))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if z.get("is_boss", false):
-		draw_circle(pos, r * 1.8, Color(0.6, 0.15, 0.8, 0.15))
-		draw_circle(pos, r * 1.4, Color(0.7, 0.2, 0.9, 0.25))
+		draw_circle(pos, r * 1.9, Color(0.6, 0.15, 0.8, 0.12))
+		draw_circle(pos, r * 1.5, Color(0.7, 0.2, 0.9, 0.22))
+		draw_circle(pos, r * 1.2, Color(0.8, 0.3, 1.0, 0.28))
 	var frame_idx: int = int(z.walk_phase * 2.0) % 2
 	if frames.size() > frame_idx and frames[frame_idx] != null:
 		draw_set_transform(pos + Vector2(0, bob), z.angle + PI / 2.0, Vector2.ONE)
@@ -1284,17 +1498,17 @@ func draw_zombie(z: Dictionary) -> void:
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if z.hp < z.max_hp and not z.get("is_boss", false):
 		var hp_pct: float = clampf(z.hp / z.max_hp, 0.0, 1.0)
-		var bar_pos := pos + Vector2(-r * 1.1, -r * 1.1 - 30.0)
-		draw_rect(Rect2(bar_pos, Vector2(r * 2.2, 6.0)), Color(0.2, 0.0, 0.0))
-		draw_rect(Rect2(bar_pos, Vector2(r * 2.2 * hp_pct, 6.0)), Color(0.9, 0.2, 0.2))
-		draw_rect(Rect2(bar_pos, Vector2(r * 2.2, 6.0)), Color(0, 0, 0, 0.6), false, 1.0)
+		var bar_pos := pos + Vector2(-r * 1.1, -r * 1.1 - 32.0)
+		draw_rect(Rect2(bar_pos, Vector2(r * 2.2, 7.0)), Color(0.2, 0.0, 0.0))
+		draw_rect(Rect2(bar_pos, Vector2(r * 2.2 * hp_pct, 7.0)), Color(0.9, 0.2, 0.2))
+		draw_rect(Rect2(bar_pos, Vector2(r * 2.2, 7.0)), Color(0, 0, 0, 0.6), false, 1.5)
 
 func draw_player() -> void:
 	var bob: float = (sin(player_walk_phase * 2.0) * 3.0) if player_moving else 0.0
 	var r: float = PLAYER_RADIUS
 	var size: float = r * 3.2
 	draw_set_transform(player_pos + Vector2(4, r * 0.6), 0, Vector2(1, 0.5))
-	draw_circle(Vector2.ZERO, r * 1.1, Color(0, 0, 0, 0.5))
+	draw_circle(Vector2.ZERO, r * 1.15, Color(0, 0, 0, 0.55))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	var frame_idx: int = 0
 	if player_moving:
@@ -1308,9 +1522,10 @@ func draw_player() -> void:
 		draw_rect(Rect2(-5, -size * 0.95, 10, 7), Color(0.4, 0.4, 0.45))
 		draw_rect(Rect2(-2, -size * 1.05, 4, 6), Color(0.1, 0.1, 0.15))
 		if muzzle_flash_timer > 0.0:
-			var fl: float = muzzle_flash_timer / 0.06
-			draw_circle(Vector2(0, -size * 1.1), 18.0 * fl, Color(1.0, 0.9, 0.3, 0.8 * fl))
-			draw_circle(Vector2(0, -size * 1.1), 10.0 * fl, Color(1.0, 1.0, 0.8, 0.9 * fl))
+			var fl: float = muzzle_flash_timer / 0.07
+			draw_circle(Vector2(0, -size * 1.1), 34.0 * fl, Color(1.0, 0.65, 0.2, 0.35 * fl))
+			draw_circle(Vector2(0, -size * 1.1), 20.0 * fl, Color(1.0, 0.9, 0.3, 0.75 * fl))
+			draw_circle(Vector2(0, -size * 1.1), 10.0 * fl, Color(1.0, 1.0, 0.85, 1.0 * fl))
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func draw_ui() -> void:
@@ -1356,7 +1571,7 @@ func draw_ui() -> void:
 	draw_circle(fire_center, 80.0, fire_col)
 	draw_circle(fire_center, 80.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
 	draw_string(font, fire_center + Vector2(-30, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v9.4", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v9.5", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
 
 func draw_upgrade_screen() -> void:
 	if font == null:
