@@ -13,8 +13,8 @@ var wall_rects: Array = []
 var cell_w: float = 0.0
 var cell_h: float = 0.0
 
-# ====== PIXEL SPRITES ======
-const SPRITE_PLAYER := [
+# ====== PIXEL SPRITES (2 кадра ходьбы) ======
+const SPRITE_PLAYER_F0 := [
 	"................",
 	"......HHHHHHHH..",
 	".....HHHHHHHHHH.",
@@ -24,16 +24,35 @@ const SPRITE_PLAYER := [
 	"......SSSSSSSS..",
 	".....BBBBBBBBBB.",
 	"....BBBBBBBBBBBB",
-	"....BBBBBBBBBBBB",
+	"....SBBBBBBBBBSS",
 	"....BBBBBBBBBBBB",
 	"....BBBBBBBBBBBB",
 	"....GGGGGGGGGGGG",
 	".....BB......BB.",
-	".....LL......LL.",
-	"....LLL......LLL",
+	".....LL......BB.",
+	".....LLL.....LL.",
 ]
 
-const SPRITE_WALKER := [
+const SPRITE_PLAYER_F1 := [
+	"................",
+	"......HHHHHHHH..",
+	".....HHHHHHHHHH.",
+	".....HSSSSSSSSH.",
+	".....HSESSSSESH.",
+	".....HSSSSSSSSH.",
+	"......SSSSSSSS..",
+	".....BBBBBBBBBB.",
+	"....BBBBBBBBBBBB",
+	"....SBBBBBBBBBSS",
+	"....BBBBBBBBBBBB",
+	"....BBBBBBBBBBBB",
+	"....GGGGGGGGGGGG",
+	".....BB......BB.",
+	".....BB......LL.",
+	".....LL.....LLL.",
+]
+
+const SPRITE_WALKER_F0 := [
 	"............",
 	"....HHHHHH..",
 	"...HHHHHHHH.",
@@ -42,13 +61,28 @@ const SPRITE_WALKER := [
 	"...HSSSSSSS.",
 	"....SSSSSS..",
 	"...BBBBBBBB.",
+	"..SBBBBBBBS.",
 	"..BBBBBBBBB.",
-	"..BBBBBBBBB.",
-	"...BB...BB..",
-	"...LL...LL..",
+	"...BB......B",
+	"...LL......L",
 ]
 
-const SPRITE_RUNNER := [
+const SPRITE_WALKER_F1 := [
+	"............",
+	"....HHHHHH..",
+	"...HHHHHHHH.",
+	"...HSSSSSSS.",
+	"...HSESSSES.",
+	"...HSSSSSSS.",
+	"....SSSSSS..",
+	"...BBBBBBBB.",
+	"..SBBBBBBBS.",
+	"..BBBBBBBBB.",
+	"...B......BB",
+	"...L......LL",
+]
+
+const SPRITE_RUNNER_F0 := [
 	"............",
 	"......HHHH..",
 	".....HHHHHH.",
@@ -57,13 +91,28 @@ const SPRITE_RUNNER := [
 	".....HSSSSS.",
 	"......SSSS..",
 	".....BBBBB..",
-	"....BBBBBBB.",
+	"....SBBBBBS.",
 	"....BBBBBBB.",
 	".....BB..BB.",
-	".....LL..LL.",
+	".....LL..BB.",
 ]
 
-const SPRITE_BRUTE := [
+const SPRITE_RUNNER_F1 := [
+	"............",
+	"......HHHH..",
+	".....HHHHHH.",
+	".....HSSSSS.",
+	".....HSESSS.",
+	".....HSSSSS.",
+	"......SSSS..",
+	".....BBBBB..",
+	"....SBBBBBS.",
+	"....BBBBBBB.",
+	".....BB..BB.",
+	".....BB..LL.",
+]
+
+const SPRITE_BRUTE_F0 := [
 	"................",
 	".....HHHHHHHH...",
 	"....HHHHHHHHHH..",
@@ -72,17 +121,36 @@ const SPRITE_BRUTE := [
 	"....HSSSSSSSSH..",
 	".....SSSSSSSS...",
 	"....BBBBBBBBBB..",
-	"...BBBBBBBBBBBB.",
+	"...SBBBBBBBBBBS.",
 	"...BBBBBBBBBBBB.",
 	"...BBBBBBBBBBBB.",
 	"...BBBBBBBBBBBB.",
 	"...GGGGGGGGGGGG.",
 	"....BB......BB..",
-	"....LL......LL..",
-	"...LLL......LLL.",
+	"....LL......BB..",
+	"....LLL.....LL..",
 ]
 
-const SPRITE_BOSS := [
+const SPRITE_BRUTE_F1 := [
+	"................",
+	".....HHHHHHHH...",
+	"....HHHHHHHHHH..",
+	"....HSSSSSSSSH..",
+	"....HSESSSSESH..",
+	"....HSSSSSSSSH..",
+	".....SSSSSSSS...",
+	"....BBBBBBBBBB..",
+	"...SBBBBBBBBBBS.",
+	"...BBBBBBBBBBBB.",
+	"...BBBBBBBBBBBB.",
+	"...BBBBBBBBBBBB.",
+	"...GGGGGGGGGGGG.",
+	"....BB......BB..",
+	"....BB......LL..",
+	"....LL.....LLL..",
+]
+
+const SPRITE_BOSS_F0 := [
 	"....................",
 	"......HHHHHHHHHH....",
 	".....HHHHHHHHHHHH...",
@@ -95,21 +163,44 @@ const SPRITE_BOSS := [
 	"....HSSSMMMMMMSSSH..",
 	".....SSSSSSSSSSSS...",
 	"....BBBBBBBBBBBBBB..",
-	"...BBBBBBBBBBBBBBBB.",
+	"...SBBBBBBBBBBBBBBS.",
 	"...BBBBBBBBBBBBBBBB.",
 	"...BBBBBBBBBBBBBBBB.",
 	"...BBBBBBBBBBBBBBBB.",
 	"...GGGGGGGGGGGGGGGG.",
 	"....BBB........BBB..",
-	"....LLL........LLL..",
-	"...LLLL........LLLL.",
+	"....LLL........BBB..",
+	"....LLLL.......LLL..",
 ]
 
-var tex_player: ImageTexture
-var tex_walker: ImageTexture
-var tex_runner: ImageTexture
-var tex_brute: ImageTexture
-var tex_boss: ImageTexture
+const SPRITE_BOSS_F1 := [
+	"....................",
+	"......HHHHHHHHHH....",
+	".....HHHHHHHHHHHH...",
+	"....HHHHHHHHHHHHHH..",
+	"....HHSSSSSSSSSSHH..",
+	"....HSSSSSSSSSSSSH..",
+	"....HSSESSSSSSESSH..",
+	"....HSSSSSSSSSSSSH..",
+	"....HSSSSSSSSSSSSH..",
+	"....HSSSMMMMMMSSSH..",
+	".....SSSSSSSSSSSS...",
+	"....BBBBBBBBBBBBBB..",
+	"...SBBBBBBBBBBBBBBS.",
+	"...BBBBBBBBBBBBBBBB.",
+	"...BBBBBBBBBBBBBBBB.",
+	"...BBBBBBBBBBBBBBBB.",
+	"...GGGGGGGGGGGGGGGG.",
+	"....BBB........BBB..",
+	"....BBB........LLL..",
+	"....LLL.......LLLL..",
+]
+
+var tex_player_frames: Array = []
+var tex_walker_frames: Array = []
+var tex_runner_frames: Array = []
+var tex_brute_frames: Array = []
+var tex_boss_frames: Array = []
 
 # ====== Player ======
 var player_pos: Vector2 = Vector2.ZERO
@@ -177,7 +268,6 @@ var font: Font
 var screen_size: Vector2 = Vector2.ZERO
 var _started: bool = false
 
-# Sounds
 var sfx_shoot: AudioStreamWAV
 var sfx_death: AudioStreamWAV
 var sfx_pickup: AudioStreamWAV
@@ -207,6 +297,12 @@ func make_sprite_texture(matrix: Array, palette: Dictionary) -> ImageTexture:
 				var col: Color = palette.get(ch, Color.MAGENTA)
 				img.set_pixel(x, y, col)
 	return ImageTexture.create_from_image(img)
+
+func create_sprite_frames(frames: Array, palette: Dictionary) -> Array:
+	var result: Array = []
+	for m in frames:
+		result.append(make_sprite_texture(m, palette))
+	return result
 
 func create_sprite_textures() -> void:
 	var player_pal := {
@@ -248,11 +344,11 @@ func create_sprite_textures() -> void:
 		"G": Color(0.7, 0.5, 0.15),
 		"L": Color(0.04, 0.01, 0.06),
 	}
-	tex_player = make_sprite_texture(SPRITE_PLAYER, player_pal)
-	tex_walker = make_sprite_texture(SPRITE_WALKER, walker_pal)
-	tex_runner = make_sprite_texture(SPRITE_RUNNER, runner_pal)
-	tex_brute = make_sprite_texture(SPRITE_BRUTE, brute_pal)
-	tex_boss = make_sprite_texture(SPRITE_BOSS, boss_pal)
+	tex_player_frames = create_sprite_frames([SPRITE_PLAYER_F0, SPRITE_PLAYER_F1], player_pal)
+	tex_walker_frames = create_sprite_frames([SPRITE_WALKER_F0, SPRITE_WALKER_F1], walker_pal)
+	tex_runner_frames = create_sprite_frames([SPRITE_RUNNER_F0, SPRITE_RUNNER_F1], runner_pal)
+	tex_brute_frames = create_sprite_frames([SPRITE_BRUTE_F0, SPRITE_BRUTE_F1], brute_pal)
+	tex_boss_frames = create_sprite_frames([SPRITE_BOSS_F0, SPRITE_BOSS_F1], boss_pal)
 
 func create_sounds() -> void:
 	sfx_shoot = make_sfx(1100.0, 380.0, 0.09, false, 0.35)
@@ -297,7 +393,7 @@ func play_sfx(s: AudioStreamWAV, vol: float = 0.0) -> void:
 	p.finished.connect(p.queue_free)
 
 func vib(_duration: int) -> void:
-	# Виброотклик ОТКЛЮЧЁН до выяснения причины вылета
+	# Виброотключено (вызывает вылет на некоторых устройствах)
 	pass
 
 func _process(delta: float) -> void:
@@ -1165,26 +1261,27 @@ func draw_crate(c: Dictionary) -> void:
 func draw_zombie(z: Dictionary) -> void:
 	var r: float = z.radius
 	var pos: Vector2 = z.pos
-	var bob: float = sin(z.walk_phase * 2.0) * 2.5
+	var bob: float = sin(z.walk_phase * 2.0) * 3.0
 	var size: float = r * 3.2
-	var tex: ImageTexture = null
+	var frames: Array = tex_walker_frames
 	match z.type:
-		0: tex = tex_walker
-		1: tex = tex_runner
-		2: tex = tex_brute
-		3: tex = tex_boss
+		0: frames = tex_walker_frames
+		1: frames = tex_runner_frames
+		2: frames = tex_brute_frames
+		3: frames = tex_boss_frames
 	draw_set_transform(pos + Vector2(4, r * 0.6), 0, Vector2(1, 0.5))
 	draw_circle(Vector2.ZERO, r * 1.1, Color(0, 0, 0, 0.5))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if z.get("is_boss", false):
 		draw_circle(pos, r * 1.8, Color(0.6, 0.15, 0.8, 0.15))
 		draw_circle(pos, r * 1.4, Color(0.7, 0.2, 0.9, 0.25))
-	draw_set_transform(pos + Vector2(0, bob), z.angle + PI / 2.0, Vector2.ONE)
-	if tex != null:
-		draw_texture_rect(tex, Rect2(-size / 2.0, -size / 2.0, size, size), false)
-	if z.hit_flash > 0.0:
-		draw_rect(Rect2(-size / 2.0, -size / 2.0, size, size), Color(1, 1, 1, 0.7))
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	var frame_idx: int = int(z.walk_phase * 2.0) % 2
+	if frames.size() > frame_idx and frames[frame_idx] != null:
+		draw_set_transform(pos + Vector2(0, bob), z.angle + PI / 2.0, Vector2.ONE)
+		draw_texture_rect(frames[frame_idx], Rect2(-size / 2.0, -size / 2.0, size, size), false)
+		if z.hit_flash > 0.0:
+			draw_rect(Rect2(-size / 2.0, -size / 2.0, size, size), Color(1, 1, 1, 0.7))
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if z.hp < z.max_hp and not z.get("is_boss", false):
 		var hp_pct: float = clampf(z.hp / z.max_hp, 0.0, 1.0)
 		var bar_pos := pos + Vector2(-r * 1.1, -r * 1.1 - 30.0)
@@ -1193,25 +1290,28 @@ func draw_zombie(z: Dictionary) -> void:
 		draw_rect(Rect2(bar_pos, Vector2(r * 2.2, 6.0)), Color(0, 0, 0, 0.6), false, 1.0)
 
 func draw_player() -> void:
-	var bob: float = (sin(player_walk_phase * 2.0) * 2.5) if player_moving else 0.0
+	var bob: float = (sin(player_walk_phase * 2.0) * 3.0) if player_moving else 0.0
 	var r: float = PLAYER_RADIUS
 	var size: float = r * 3.2
 	draw_set_transform(player_pos + Vector2(4, r * 0.6), 0, Vector2(1, 0.5))
 	draw_circle(Vector2.ZERO, r * 1.1, Color(0, 0, 0, 0.5))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	draw_set_transform(player_pos + Vector2(0, bob), player_angle + PI / 2.0, Vector2.ONE)
-	if tex_player != null:
-		draw_texture_rect(tex_player, Rect2(-size / 2.0, -size / 2.0, size, size), false)
-	if damage_cooldown > 0.5:
-		draw_rect(Rect2(-size / 2.0, -size / 2.0, size, size), Color(1.0, 0.4, 0.4, 0.5))
-	draw_rect(Rect2(-5, -size * 0.95, 10, size * 0.65), Color(0.2, 0.2, 0.25))
-	draw_rect(Rect2(-5, -size * 0.95, 10, 7), Color(0.4, 0.4, 0.45))
-	draw_rect(Rect2(-2, -size * 1.05, 4, 6), Color(0.1, 0.1, 0.15))
-	if muzzle_flash_timer > 0.0:
-		var fl: float = muzzle_flash_timer / 0.06
-		draw_circle(Vector2(0, -size * 1.1), 18.0 * fl, Color(1.0, 0.9, 0.3, 0.8 * fl))
-		draw_circle(Vector2(0, -size * 1.1), 10.0 * fl, Color(1.0, 1.0, 0.8, 0.9 * fl))
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	var frame_idx: int = 0
+	if player_moving:
+		frame_idx = int(player_walk_phase * 2.0) % 2
+	if tex_player_frames.size() > frame_idx and tex_player_frames[frame_idx] != null:
+		draw_set_transform(player_pos + Vector2(0, bob), player_angle + PI / 2.0, Vector2.ONE)
+		draw_texture_rect(tex_player_frames[frame_idx], Rect2(-size / 2.0, -size / 2.0, size, size), false)
+		if damage_cooldown > 0.5:
+			draw_rect(Rect2(-size / 2.0, -size / 2.0, size, size), Color(1.0, 0.4, 0.4, 0.5))
+		draw_rect(Rect2(-5, -size * 0.95, 10, size * 0.65), Color(0.2, 0.2, 0.25))
+		draw_rect(Rect2(-5, -size * 0.95, 10, 7), Color(0.4, 0.4, 0.45))
+		draw_rect(Rect2(-2, -size * 1.05, 4, 6), Color(0.1, 0.1, 0.15))
+		if muzzle_flash_timer > 0.0:
+			var fl: float = muzzle_flash_timer / 0.06
+			draw_circle(Vector2(0, -size * 1.1), 18.0 * fl, Color(1.0, 0.9, 0.3, 0.8 * fl))
+			draw_circle(Vector2(0, -size * 1.1), 10.0 * fl, Color(1.0, 1.0, 0.8, 0.9 * fl))
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func draw_ui() -> void:
 	if font == null:
@@ -1256,7 +1356,7 @@ func draw_ui() -> void:
 	draw_circle(fire_center, 80.0, fire_col)
 	draw_circle(fire_center, 80.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
 	draw_string(font, fire_center + Vector2(-30, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v9.3.1", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v9.4", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
 
 func draw_upgrade_screen() -> void:
 	if font == null:
@@ -1278,13 +1378,4 @@ func draw_upgrade_screen() -> void:
 		draw_rect(rect, Color(0.6, 0.4, 1.0), false, 3.0)
 		draw_string(font, Vector2(cx, card_y + 50), up.name, HORIZONTAL_ALIGNMENT_CENTER, card_w, 28, Color.WHITE)
 		draw_line(Vector2(cx + 15, card_y + 70), Vector2(cx + card_w - 15, card_y + 70), Color(0.6, 0.4, 1.0), 2.0)
-		draw_multiline_string(font, Vector2(cx + 16, card_y + 110), up.desc, HORIZONTAL_ALIGNMENT_LEFT, card_w - 32, 20, -1, Color(0.9, 0.9, 0.95))
-	draw_string(font, Vector2(0, screen_size.y - 40), "Tap a card to choose", HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 18, Color(0.7, 0.7, 0.8))
-
-func draw_overlay(title: String, title_col: Color, subtitle: String) -> void:
-	if font == null:
-		return
-	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0, 0, 0, 0.75))
-	draw_string(font, Vector2(0, screen_size.y * 0.4), title, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 60, title_col)
-	draw_multiline_string(font, Vector2(0, screen_size.y * 0.5), subtitle, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 22, -1, Color.WHITE)
-	draw_string(font, Vector2(0, screen_size.y * 0.62), "Level: %d  Kills: %d" % [level, kills], HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 18, Color(0.8, 0.8, 0.9))
+		draw_multiline_string(font, Vector2(cx + 16, card_y + 110), up.desc, HORIZONTAL_ALIGNMENT_LEFT, card_w - 32, 20, -1, Color(0.9, 0.9, 
