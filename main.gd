@@ -13,6 +13,81 @@ var wall_rects: Array = []
 var cell_w: float = 0.0
 var cell_h: float = 0.0
 
+# ====== PIXEL SPRITES ======
+const SPRITE_PLAYER := [
+	"................",
+	"......HHHHHHHH..",
+	".....HHHHHHHHHH.",
+	".....HSSSSSSSSH.",
+	".....HSESSSSESH.",
+	".....HSSSSSSSSH.",
+	"......SSSSSSSS..",
+	".....BBBBBBBBBB.",
+	"....BBBBBBBBBBBB",
+	"....BBBBBBBBBBBB",
+	"....BBBBBBBBBBBB",
+	"....BBBBBBBBBBBB",
+	"....GGGGGGGGGGGG",
+	".....BB......BB.",
+	".....LL......LL.",
+	"....LLL......LLL",
+]
+
+const SPRITE_WALKER := [
+	"............",
+	"....HHHHHH..",
+	"...HHHHHHHH.",
+	"...HSSSSSSS.",
+	"...HSESSSES.",
+	"...HSSSSSSS.",
+	"....SSSSSS..",
+	"...BBBBBBBB.",
+	"..BBBBBBBBB.",
+	"..BBBBBBBBB.",
+	"...BB...BB..",
+	"...LL...LL..",
+]
+
+const SPRITE_RUNNER := [
+	"............",
+	"......HHHH..",
+	".....HHHHHH.",
+	".....HSSSSS.",
+	".....HSESSS.",
+	".....HSSSSS.",
+	"......SSSS..",
+	".....BBBBB..",
+	"....BBBBBBB.",
+	"....BBBBBBB.",
+	".....BB..BB.",
+	".....LL..LL.",
+]
+
+const SPRITE_BRUTE := [
+	"................",
+	".....HHHHHHHH...",
+	"....HHHHHHHHHH..",
+	"....HSSSSSSSSH..",
+	"....HSESSSSESH..",
+	"....HSSSSSSSSH..",
+	".....SSSSSSSS...",
+	"....BBBBBBBBBB..",
+	"...BBBBBBBBBBBB.",
+	"...BBBBBBBBBBBB.",
+	"...BBBBBBBBBBBB.",
+	"...BBBBBBBBBBBB.",
+	"...GGGGGGGGGGGG.",
+	"....BB......BB..",
+	"....LL......LL..",
+	"...LLL......LLL.",
+]
+
+var tex_player: ImageTexture
+var tex_walker: ImageTexture
+var tex_runner: ImageTexture
+var tex_brute: ImageTexture
+
+# ====== Player ======
 var player_pos: Vector2 = Vector2.ZERO
 var player_speed: float = 260.0
 var player_hp: float = 100.0
@@ -48,6 +123,7 @@ var bullets: Array = []
 var particles: Array = []
 var damage_texts: Array = []
 var crates: Array = []
+var blood_pool: Array = []
 var kills: int = 0
 
 var switches: Array = []
@@ -74,10 +150,112 @@ var font: Font
 var screen_size: Vector2 = Vector2.ZERO
 var _started: bool = false
 
+# Sounds
+var sfx_shoot: AudioStreamWAV
+var sfx_death: AudioStreamWAV
+var sfx_pickup: AudioStreamWAV
+var sfx_hurt: AudioStreamWAV
+
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	set_process(true)
 	queue_redraw()
+	create_sounds()
+	create_sprite_textures()
+
+func make_sprite_texture(matrix: Array, palette: Dictionary) -> ImageTexture:
+	var h: int = matrix.size()
+	if h == 0:
+		return null
+	var w: int = matrix[0].length()
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var row: String = matrix[y]
+		for x in range(min(w, row.length())):
+			var ch: String = row[x]
+			if ch == ".":
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+			else:
+				var col: Color = palette.get(ch, Color.MAGENTA)
+				img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+func create_sprite_textures() -> void:
+	var player_pal := {
+		"H": Color(0.25, 0.15, 0.05),
+		"S": Color(0.95, 0.8, 0.65),
+		"E": Color(0.1, 0.1, 0.15),
+		"B": Color(0.25, 0.5, 0.85),
+		"G": Color(0.75, 0.6, 0.2),
+		"L": Color(0.15, 0.1, 0.05),
+	}
+	var walker_pal := {
+		"H": Color(0.4, 0.08, 0.08),
+		"S": Color(0.55, 0.6, 0.4),
+		"E": Color(1.0, 0.15, 0.1),
+		"B": Color(0.28, 0.16, 0.1),
+		"L": Color(0.12, 0.08, 0.05),
+	}
+	var runner_pal := {
+		"H": Color(0.7, 0.3, 0.05),
+		"S": Color(0.9, 0.55, 0.25),
+		"E": Color(1.0, 0.85, 0.1),
+		"B": Color(0.75, 0.35, 0.1),
+		"L": Color(0.15, 0.08, 0.02),
+	}
+	var brute_pal := {
+		"H": Color(0.28, 0.08, 0.4),
+		"S": Color(0.55, 0.35, 0.65),
+		"E": Color(1.0, 0.1, 0.1),
+		"B": Color(0.22, 0.06, 0.32),
+		"G": Color(0.5, 0.3, 0.1),
+		"L": Color(0.08, 0.02, 0.1),
+	}
+	tex_player = make_sprite_texture(SPRITE_PLAYER, player_pal)
+	tex_walker = make_sprite_texture(SPRITE_WALKER, walker_pal)
+	tex_runner = make_sprite_texture(SPRITE_RUNNER, runner_pal)
+	tex_brute = make_sprite_texture(SPRITE_BRUTE, brute_pal)
+
+func create_sounds() -> void:
+	sfx_shoot = make_sfx(1100.0, 380.0, 0.09, false, 0.35)
+	sfx_death = make_sfx(280.0, 60.0, 0.35, true, 0.5)
+	sfx_pickup = make_sfx(520.0, 1040.0, 0.16, false, 0.35)
+	sfx_hurt = make_sfx(200.0, 80.0, 0.22, true, 0.5)
+
+func make_sfx(f0: float, f1: float, dur: float, noise: bool, amp_scale: float) -> AudioStreamWAV:
+	var sr := 22050
+	var n := int(dur * sr)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var phase := 0.0
+	for i in range(n):
+		var t := float(i) / float(n)
+		var env: float = (1.0 - t) * amp_scale
+		var s: int
+		if noise:
+			s = int((randf() * 2.0 - 1.0) * env * 32767.0)
+		else:
+			var f: float = lerpf(f0, f1, t)
+			phase += TAU * f / sr
+			s = int(sin(phase) * env * 32767.0)
+		s = clampi(s, -32767, 32767)
+		data.encode_s16(i * 2, s)
+	var st := AudioStreamWAV.new()
+	st.data = data
+	st.format = AudioStreamWAV.FORMAT_16_BITS
+	st.mix_rate = sr
+	st.stereo = false
+	return st
+
+func play_sfx(s: AudioStreamWAV, vol: float = 0.0) -> void:
+	if s == null:
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = s
+	p.volume_db = vol
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
 
 func _process(delta: float) -> void:
 	if not _started:
@@ -233,6 +411,7 @@ func setup_level() -> void:
 	bullets.clear()
 	particles.clear()
 	damage_texts.clear()
+	blood_pool.clear()
 	spawn_timer = 1.0
 
 func update_crates() -> void:
@@ -245,6 +424,17 @@ func update_crates() -> void:
 				pickup_message = "Picked up " + names.get(c.weapon, "?") + "!"
 				pickup_message_timer = 2.0
 				emit_particles(c.pos, Color(1.0, 0.85, 0.2), 15, 200.0)
+				play_sfx(sfx_pickup, -6.0)
+				add_blood(c.pos, 18.0, 0.35)
+
+func add_blood(pos: Vector2, size: float, alpha: float) -> void:
+	blood_pool.append({
+		"pos": pos + Vector2(randf_range(-8, 8), randf_range(-8, 8)),
+		"r": size * randf_range(0.8, 1.3),
+		"a": alpha
+	})
+	if blood_pool.size() > 80:
+		blood_pool.pop_front()
 
 func generate_maze() -> void:
 	cell_w = screen_size.x / MAZE_COLS
@@ -371,6 +561,7 @@ func update_player(delta: float) -> void:
 		if not s.on and player_pos.distance_to(s.pos) < 22.0 + PLAYER_RADIUS:
 			s.on = true
 			emit_particles(s.pos, Color(0.3, 1.0, 0.4), 10, 150.0)
+			play_sfx(sfx_pickup, -10.0)
 	if not door_open:
 		var all_on := true
 		for s in switches:
@@ -379,6 +570,7 @@ func update_player(delta: float) -> void:
 				break
 		if all_on:
 			door_open = true
+			play_sfx(sfx_pickup, -4.0)
 	elif player_pos.distance_to(door_pos) < 40.0:
 		complete_level()
 
@@ -417,6 +609,7 @@ func update_shooting(delta: float) -> void:
 			"life": 2.0
 		})
 	fire_cooldown = base_fire_rate / fire_rate_mult
+	play_sfx(sfx_shoot, -12.0)
 	for i in 5:
 		particles.append({
 			"pos": player_pos + base_dir * (PLAYER_RADIUS + 16.0),
@@ -476,6 +669,9 @@ func damage_zombie(z: Dictionary, dmg: float, hit_pos: Vector2) -> void:
 	if z.hp <= 0.0:
 		emit_particles(z.pos, Color(0.9, 0.15, 0.15), 18, 280.0)
 		emit_particles(z.pos, Color(0.4, 0.05, 0.05), 10, 200.0)
+		add_blood(z.pos, z.radius * 1.1, 0.45)
+		add_blood(z.pos, z.radius * 0.6, 0.35)
+		play_sfx(sfx_death, -8.0)
 		zombies.erase(z)
 		kills += 1
 		screen_shake = maxf(screen_shake, 3.0)
@@ -521,6 +717,8 @@ func update_zombies(delta: float) -> void:
 				damage_cooldown = 0.7
 				screen_shake = 12.0
 				emit_particles(player_pos, Color(0.9, 0.15, 0.15), 8, 200.0)
+				add_blood(player_pos, 14.0, 0.3)
+				play_sfx(sfx_hurt, -6.0)
 				if player_hp <= 0.0:
 					player_hp = 0.0
 					state = State.GAMEOVER
@@ -745,6 +943,11 @@ func draw_world() -> void:
 		for ty in range(0, int(screen_size.y / 80) + 1):
 			var col := Color(0.08, 0.07, 0.11) if (tx + ty) % 2 == 0 else Color(0.05, 0.04, 0.07)
 			draw_rect(Rect2(tx * 80, ty * 80, 78, 78), col)
+	for bp in blood_pool:
+		var c := Color(0.4, 0.04, 0.04, bp.a)
+		draw_circle(bp.pos, bp.r, c)
+		draw_circle(bp.pos + Vector2(-bp.r * 0.2, -bp.r * 0.2), bp.r * 0.8, Color(0.55, 0.06, 0.06, bp.a))
+		draw_circle(bp.pos + Vector2(bp.r * 0.3, bp.r * 0.2), bp.r * 0.5, Color(0.3, 0.02, 0.02, bp.a))
 	for w in wall_rects:
 		draw_rect(w, Color(0.28, 0.25, 0.34))
 		draw_rect(w, Color(0.45, 0.4, 0.55), false, 2.0)
@@ -807,40 +1010,19 @@ func draw_crate(c: Dictionary) -> void:
 func draw_zombie(z: Dictionary) -> void:
 	var r: float = z.radius
 	var pos: Vector2 = z.pos
-	var body_col: Color = z.color
-	if z.hit_flash > 0.0:
-		body_col = Color.WHITE
-	var light_col: Color = body_col.lightened(0.2)
-	var dark_col: Color = body_col.darkened(0.25)
-	var walk: float = sin(z.walk_phase)
 	var bob: float = sin(z.walk_phase * 2.0) * 2.0
+	var size: float = r * 2.0
 	draw_circle(pos + Vector2(3, 8), r * 0.95, Color(0, 0, 0, 0.5))
-	draw_set_transform(pos + Vector2(0, bob), z.angle, Vector2.ONE)
-	var leg_l: float = walk * r * 0.3
-	var leg_r: float = -walk * r * 0.3
-	draw_rect(Rect2(-r * 0.5, r * 0.4 + leg_l, r * 0.35, r * 0.6), dark_col)
-	draw_rect(Rect2(r * 0.15, r * 0.4 + leg_r, r * 0.35, r * 0.6), dark_col)
-	draw_rect(Rect2(-r * 0.5, r * 0.4 + leg_l, r * 0.35, 4), body_col)
-	draw_rect(Rect2(r * 0.15, r * 0.4 + leg_r, r * 0.35, 4), body_col)
-	draw_rect(Rect2(-r * 0.75, -r * 0.7, r * 1.5, r * 1.3), body_col)
-	draw_rect(Rect2(-r * 0.7, -r * 0.65, r * 0.5, r * 1.2), light_col)
-	draw_rect(Rect2(r * 0.3, -r * 0.65, r * 0.4, r * 1.2), dark_col)
-	var arm_swing: float = sin(z.walk_phase + 1.0) * r * 0.15
-	draw_rect(Rect2(r * 0.6, -r * 0.55 + arm_swing, r * 0.9, r * 0.3), body_col)
-	draw_rect(Rect2(r * 0.6, -r * 0.55 + arm_swing, r * 0.9, 4), light_col)
-	draw_rect(Rect2(r * 0.6, -r * 0.05 - arm_swing, r * 0.9, r * 0.3), body_col)
-	draw_rect(Rect2(r * 0.6, -r * 0.05 - arm_swing, r * 0.9, 4), light_col)
-	draw_circle(Vector2(0, -r * 1.15), r * 0.65, dark_col)
-	draw_circle(Vector2(-2, -r * 1.15 - 2), r * 0.58, body_col)
-	draw_circle(Vector2(-r * 0.3, -r * 1.3), r * 0.4, light_col)
-	draw_circle(Vector2(-r * 0.25, -r * 1.2), r * 0.13, Color(1.0, 0.15, 0.1))
-	draw_circle(Vector2(r * 0.25, -r * 1.2), r * 0.13, Color(1.0, 0.15, 0.1))
-	draw_circle(Vector2(-r * 0.25, -r * 1.2), r * 0.05, Color(1.0, 0.9, 0.3))
-	draw_circle(Vector2(r * 0.25, -r * 1.2), r * 0.05, Color(1.0, 0.9, 0.3))
-	draw_line(Vector2(-r * 0.3, -r * 0.95), Vector2(r * 0.3, -r * 0.95), Color(0.1, 0, 0), 3.0)
-	for k in 3:
-		var mx: float = -r * 0.25 + k * r * 0.25
-		draw_line(Vector2(mx, -r * 0.95), Vector2(mx, -r * 0.85), Color(1, 1, 1), 2.0)
+	var tex: ImageTexture = null
+	match z.type:
+		0: tex = tex_walker
+		1: tex = tex_runner
+		2: tex = tex_brute
+	draw_set_transform(pos + Vector2(0, bob), z.angle + PI / 2.0, Vector2.ONE)
+	if tex != null:
+		draw_texture_rect(tex, Rect2(-size / 2.0, -size / 2.0, size, size), false)
+	if z.hit_flash > 0.0:
+		draw_rect(Rect2(-size / 2.0, -size / 2.0, size, size), Color(1, 1, 1, 0.7))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if z.hp < z.max_hp:
 		var hp_pct: float = clampf(z.hp / z.max_hp, 0.0, 1.0)
@@ -850,38 +1032,19 @@ func draw_zombie(z: Dictionary) -> void:
 		draw_rect(Rect2(bar_pos, Vector2(r * 2.0, 5.0)), Color(0, 0, 0, 0.6), false, 1.0)
 
 func draw_player() -> void:
-	var col := Color(0.3, 0.6, 1.0)
-	if damage_cooldown > 0.5:
-		col = Color(1.0, 0.4, 0.4)
-	var light_col: Color = col.lightened(0.25)
-	var dark_col: Color = col.darkened(0.25)
-	var walk: float = sin(player_walk_phase) if player_moving else 0.0
 	var bob: float = (sin(player_walk_phase * 2.0) * 2.0) if player_moving else 0.0
 	var r: float = PLAYER_RADIUS
+	var size: float = r * 2.0
 	draw_circle(player_pos + Vector2(3, 8), r * 0.95, Color(0, 0, 0, 0.5))
-	draw_set_transform(player_pos + Vector2(0, bob), player_angle, Vector2.ONE)
-	var leg_l: float = walk * r * 0.3
-	var leg_r: float = -walk * r * 0.3
-	draw_rect(Rect2(-r * 0.5, r * 0.4 + leg_l, r * 0.35, r * 0.6), Color(0.15, 0.25, 0.4))
-	draw_rect(Rect2(r * 0.15, r * 0.4 + leg_r, r * 0.35, r * 0.6), Color(0.15, 0.25, 0.4))
-	draw_rect(Rect2(-r * 0.5, r * 0.4 + leg_l, r * 0.35, 4), Color(0.2, 0.35, 0.5))
-	draw_rect(Rect2(r * 0.15, r * 0.4 + leg_r, r * 0.35, 4), Color(0.2, 0.35, 0.5))
-	draw_rect(Rect2(-r * 0.75, -r * 0.7, r * 1.5, r * 1.3), col)
-	draw_rect(Rect2(-r * 0.7, -r * 0.65, r * 0.5, r * 1.2), light_col)
-	draw_rect(Rect2(r * 0.3, -r * 0.65, r * 0.4, r * 1.2), dark_col)
-	var arm_swing: float = sin(player_walk_phase + 1.0) * r * 0.15 if player_moving else 0.0
-	draw_rect(Rect2(r * 0.55, -r * 0.45 + arm_swing, r * 0.7, r * 0.25), Color(0.9, 0.75, 0.6))
-	draw_rect(Rect2(r * 0.55, 0.15 - arm_swing, r * 0.7, r * 0.25), Color(0.9, 0.75, 0.6))
-	draw_rect(Rect2(r * 0.55, -r * 0.45 + arm_swing, r * 0.7, 3), Color(1.0, 0.85, 0.7))
-	draw_rect(Rect2(r * 0.55, 0.15 - arm_swing, r * 0.7, 3), Color(1.0, 0.85, 0.7))
-	draw_rect(Rect2(r * 1.1, -r * 0.35, r * 0.6, r * 0.6), Color(0.15, 0.15, 0.2))
-	draw_rect(Rect2(r * 1.4, -r * 0.25, r * 0.35, r * 0.4), Color(0.3, 0.3, 0.35))
-	draw_rect(Rect2(r * 1.1, -r * 0.35, r * 0.6, 3), Color(0.35, 0.35, 0.4))
-	draw_circle(Vector2(0, -r * 1.1), r * 0.7, dark_col)
-	draw_circle(Vector2(-2, -r * 1.1 - 2), r * 0.62, Color(0.9, 0.75, 0.6))
-	draw_circle(Vector2(-r * 0.35, -r * 1.25), r * 0.42, Color(1.0, 0.85, 0.7))
-	draw_arc(Vector2(0, -r * 1.1), r * 0.7, PI + 0.3, TAU - 0.3, 16, Color(0.15, 0.1, 0.05), 6.0)
-	draw_circle(Vector2(r * 0.25, -r * 1.15), r * 0.09, Color(0, 0, 0))
+	draw_set_transform(player_pos + Vector2(0, bob), player_angle + PI / 2.0, Vector2.ONE)
+	if tex_player != null:
+		draw_texture_rect(tex_player, Rect2(-size / 2.0, -size / 2.0, size, size), false)
+	if damage_cooldown > 0.5:
+		draw_rect(Rect2(-size / 2.0, -size / 2.0, size, size), Color(1.0, 0.4, 0.4, 0.5))
+	# Пистолет в направлении взгляда (вперёд = -Y в локальных координатах)
+	draw_rect(Rect2(-4, -size * 0.95, 8, size * 0.65), Color(0.2, 0.2, 0.25))
+	draw_rect(Rect2(-4, -size * 0.95, 8, 6), Color(0.4, 0.4, 0.45))
+	draw_rect(Rect2(-2, -size * 1.05, 4, 5), Color(0.1, 0.1, 0.15))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func draw_ui() -> void:
@@ -910,48 +1073,4 @@ func draw_ui() -> void:
 	draw_string(font, Vector2(0, screen_size.y - 20), obj, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 16, Color(0.85, 0.85, 0.9))
 	if pickup_message != "" and pickup_message_timer > 0.0:
 		var alpha: float = minf(1.0, pickup_message_timer)
-		draw_rect(Rect2(screen_size.x / 2.0 - 220, 130, 440, 50), Color(0, 0, 0, 0.7))
-		draw_string(font, Vector2(0, 165), pickup_message, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 26, Color(1.0, 0.9, 0.3, alpha))
-	if joy_active:
-		draw_circle(joy_base, JOY_MAX_DIST, Color(1, 1, 1, 0.1))
-		draw_circle(joy_base, JOY_MAX_DIST, Color(1, 1, 1, 0.4), false, 2.0)
-		draw_circle(joy_base + joy_dir * JOY_MAX_DIST, 24.0, Color(1, 1, 1, 0.6))
-	else:
-		draw_arc(Vector2(140, screen_size.y - 140), 80.0, 0, TAU, 32, Color(1, 1, 1, 0.15), 2.0)
-	var fire_center := Vector2(screen_size.x - 140, screen_size.y - 140)
-	var fire_col := Color(1, 0.35, 0.35, 0.75) if fire_active else Color(1, 0.35, 0.35, 0.28)
-	draw_circle(fire_center, 80.0, fire_col)
-	draw_circle(fire_center, 80.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
-	draw_string(font, fire_center + Vector2(-30, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v8.0", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
-
-func draw_upgrade_screen() -> void:
-	if font == null:
-		return
-	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0.05, 0.03, 0.09))
-	draw_string(font, Vector2(0, screen_size.y * 0.13), "LEVEL %d COMPLETE" % level, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 40, Color(0.4, 1.0, 0.5))
-	draw_string(font, Vector2(0, screen_size.y * 0.19), "Choose your upgrade", HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 22, Color(0.85, 0.85, 0.9))
-	var margin: float = screen_size.x * 0.15
-	var gap: float = screen_size.x * 0.04
-	var card_w: float = (screen_size.x - margin * 2.0 - gap * 2.0) / 3.0
-	var card_h: float = screen_size.y * 0.5
-	var start_x: float = margin
-	var card_y: float = screen_size.y * 0.5 - card_h * 0.5 + 20.0
-	for i in 3:
-		var cx: float = start_x + i * (card_w + gap)
-		var rect := Rect2(cx, card_y, card_w, card_h)
-		var up: Dictionary = upgrade_options[i]
-		draw_rect(rect, Color(0.2, 0.1, 0.3))
-		draw_rect(rect, Color(0.6, 0.4, 1.0), false, 3.0)
-		draw_string(font, Vector2(cx, card_y + 50), up.name, HORIZONTAL_ALIGNMENT_CENTER, card_w, 28, Color.WHITE)
-		draw_line(Vector2(cx + 15, card_y + 70), Vector2(cx + card_w - 15, card_y + 70), Color(0.6, 0.4, 1.0), 2.0)
-		draw_multiline_string(font, Vector2(cx + 16, card_y + 110), up.desc, HORIZONTAL_ALIGNMENT_LEFT, card_w - 32, 20, -1, Color(0.9, 0.9, 0.95))
-	draw_string(font, Vector2(0, screen_size.y - 40), "Tap a card to choose", HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 18, Color(0.7, 0.7, 0.8))
-
-func draw_overlay(title: String, title_col: Color, subtitle: String) -> void:
-	if font == null:
-		return
-	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0, 0, 0, 0.75))
-	draw_string(font, Vector2(0, screen_size.y * 0.4), title, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 60, title_col)
-	draw_multiline_string(font, Vector2(0, screen_size.y * 0.5), subtitle, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 22, -1, Color.WHITE)
-	draw_string(font, Vector2(0, screen_size.y * 0.62), "Level: %d  Kills: %d" % [level, kills], HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 18, Color(0.8, 0.8, 0.9))
+		draw_rect(Rect2(screen_size.x / 2.0 - 220, 130, 440, 50), Color(
