@@ -13,7 +13,6 @@ var wall_rects: Array = []
 var cell_w: float = 0.0
 var cell_h: float = 0.0
 
-# ====== PIXEL SPRITES ======
 const SPRITE_PLAYER_F0 := [
 	"................",
 	"......HHHHHH....",
@@ -202,7 +201,6 @@ var tex_runner_frames: Array = []
 var tex_brute_frames: Array = []
 var tex_boss_frames: Array = []
 
-# ====== Player ======
 var player_pos: Vector2 = Vector2.ZERO
 var player_speed: float = 260.0
 var player_hp: float = 100.0
@@ -244,11 +242,9 @@ var wall_blood: Array = []
 var smoke_puffs: Array = []
 var kills: int = 0
 
-# Pathfinding
 var zombie_paths: Dictionary = {}
 var path_recalc_timer: float = 0.0
 
-# Ambient + FX
 var dust: Array = []
 var shells: Array = []
 var explosion_rings: Array = []
@@ -410,10 +406,10 @@ func play_sfx(s: AudioStreamWAV, vol: float = 0.0) -> void:
 	p.finished.connect(p.queue_free)
 
 func vib(duration: int) -> void:
-	# Виброотклик: только на мобилках, аккуратно, безопасные длительности
-	if not OS.has_feature("mobile"):
+	var os_name: String = OS.get_name()
+	if os_name != "Android" and os_name != "iOS":
 		return
-	var d: int = clampi(duration, 5, 300)
+	var d: int = clampi(duration, 30, 400)
 	Input.vibrate_handheld(d)
 
 func init_ambient() -> void:
@@ -704,7 +700,7 @@ func setup_level() -> void:
 		})
 		boss_message = "BOSS! Kill the alpha zombie!"
 		boss_message_timer = 4.0
-		vib(80)
+		vib(150)
 	spawn_timer = 1.0
 	init_ambient()
 	generate_floor_details()
@@ -721,7 +717,7 @@ func update_crates() -> void:
 				emit_particles(c.pos, Color(1.0, 0.85, 0.2), 15, 200.0)
 				play_sfx(sfx_pickup, -6.0)
 				add_blood(c.pos, 18.0, 0.35)
-				vib(20)
+				vib(40)
 
 func add_blood(pos: Vector2, size: float, alpha: float) -> void:
 	blood_pool.append({
@@ -733,7 +729,6 @@ func add_blood(pos: Vector2, size: float, alpha: float) -> void:
 		blood_pool.pop_front()
 
 func add_wall_blood(pos: Vector2) -> void:
-	# Капля крови на стене
 	wall_blood.append({
 		"pos": pos + Vector2(randf_range(-6, 6), randf_range(-6, 6)),
 		"r": randf_range(5, 12),
@@ -932,7 +927,7 @@ func update_player(delta: float) -> void:
 			s.on = true
 			emit_particles(s.pos, Color(0.3, 1.0, 0.4), 10, 150.0)
 			play_sfx(sfx_pickup, -10.0)
-			vib(20)
+			vib(40)
 	if not door_open:
 		var all_on := true
 		for s in switches:
@@ -942,7 +937,7 @@ func update_player(delta: float) -> void:
 		if all_on:
 			door_open = true
 			play_sfx(sfx_pickup, -4.0)
-			vib(40)
+			vib(60)
 	elif player_pos.distance_to(door_pos) < 40.0:
 		complete_level()
 
@@ -985,7 +980,7 @@ func update_shooting(delta: float) -> void:
 	fire_cooldown = base_fire_rate / fire_rate_mult
 	muzzle_flash_timer = 0.07
 	play_sfx(sfx_shoot, -12.0)
-	vib(10)
+	vib(20)
 	spawn_smoke(player_pos + base_dir * (PLAYER_RADIUS + 20.0), 3, base_dir)
 	for i in 7:
 		particles.append({
@@ -1018,13 +1013,13 @@ func update_bullets(delta: float) -> void:
 					screen_shake = 12.0
 					emit_particles(player_pos, Color(0.9, 0.15, 0.15), 8, 200.0)
 					play_sfx(sfx_hurt, -6.0)
-					vib(60)
+					vib(100)
 					if player_hp <= 0.0:
 						player_hp = 0.0
 						state = State.GAMEOVER
 						joy_active = false
 						fire_active = false
-						vib(200)
+						vib(300)
 				to_remove.append(i)
 			continue
 		var hit_list: Array = []
@@ -1071,14 +1066,14 @@ func damage_zombie(z: Dictionary, dmg: float, hit_pos: Vector2) -> void:
 		add_blood(z.pos, z.radius * 1.1, 0.45)
 		add_blood(z.pos, z.radius * 0.6, 0.35)
 		play_sfx(sfx_death, -8.0)
-		vib(30)
+		vib(60)
 		zombies.erase(z)
 		kills += 1
 		screen_shake = maxf(screen_shake, 3.0)
 		if was_boss:
 			boss_message = "BOSS DEFEATED!"
 			boss_message_timer = 3.0
-			vib(120)
+			vib(300)
 
 func do_explosion(pos: Vector2, radius: float, dmg: float) -> void:
 	explosion_rings.append({
@@ -1103,7 +1098,7 @@ func do_explosion(pos: Vector2, radius: float, dmg: float) -> void:
 			"radius": randf_range(3.0, 8.0)
 		})
 	screen_shake = 15.0
-	vib(50)
+	vib(80)
 
 func update_zombies(delta: float) -> void:
 	path_recalc_timer -= delta
@@ -1120,7 +1115,6 @@ func update_zombies(delta: float) -> void:
 		if z.blood_timer <= 0.0:
 			z.blood_timer = randf_range(2.0, 4.5)
 			add_blood(z.pos, 5.0, 0.18)
-		# === PATHFINDING ===
 		var path: Array = zombie_paths.get(z.uid, [])
 		if recalc or path.is_empty():
 			path = calculate_path(z.pos, player_pos)
@@ -1173,13 +1167,13 @@ func update_zombies(delta: float) -> void:
 				emit_particles(player_pos, Color(0.9, 0.15, 0.15), 8, 200.0)
 				add_blood(player_pos, 14.0, 0.3)
 				play_sfx(sfx_hurt, -6.0)
-				vib(60)
+				vib(100)
 				if player_hp <= 0.0:
 					player_hp = 0.0
 					state = State.GAMEOVER
 					joy_active = false
 					fire_active = false
-					vib(200)
+					vib(300)
 
 func spawn_zombie() -> void:
 	var cfg := level_config()
@@ -1276,7 +1270,7 @@ func complete_level() -> void:
 		state = State.VICTORY
 		joy_active = false
 		fire_active = false
-		vib(150)
+		vib(300)
 	else:
 		state = State.UPGRADE
 		generate_upgrades()
@@ -1284,7 +1278,7 @@ func complete_level() -> void:
 		fire_active = false
 		joy_dir = Vector2.ZERO
 		player_hp = minf(player_hp + 25.0, player_max_hp)
-		vib(30)
+		vib(60)
 
 func generate_upgrades() -> void:
 	var pool: Array = []
@@ -1629,10 +1623,11 @@ func draw_zombie(z: Dictionary) -> void:
 		draw_circle(pos, r * 1.2, Color(0.8, 0.3, 1.0, 0.28))
 	var frame_idx: int = int(z.walk_phase * 2.0) % 2
 	if frames.size() > frame_idx and frames[frame_idx] != null:
-		draw_set_transform(pos + Vector2(0, bob), z.angle + PI / 2.0, Vector2.ONE)
-		draw_texture_rect(frames[frame_idx], Rect2(-size / 2.0, -size / 2.0, size, size), false)
+		var tint := Color(1, 1, 1, 1)
 		if z.hit_flash > 0.0:
-			draw_rect(Rect2(-size / 2.0, -size / 2.0, size, size), Color(1, 1, 1, 0.7))
+			tint = Color(1.8, 1.8, 1.8, 1.0)
+		draw_set_transform(pos + Vector2(0, bob), z.angle + PI / 2.0, Vector2.ONE)
+		draw_texture_rect(frames[frame_idx], Rect2(-size / 2.0, -size / 2.0, size, size), false, tint)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if z.hp < z.max_hp and not z.get("is_boss", false):
 		var hp_pct: float = clampf(z.hp / z.max_hp, 0.0, 1.0)
@@ -1652,10 +1647,11 @@ func draw_player() -> void:
 	if player_moving:
 		frame_idx = int(player_walk_phase * 2.0) % 2
 	if tex_player_frames.size() > frame_idx and tex_player_frames[frame_idx] != null:
-		draw_set_transform(player_pos + Vector2(0, bob), player_angle + PI / 2.0, Vector2.ONE)
-		draw_texture_rect(tex_player_frames[frame_idx], Rect2(-size / 2.0, -size / 2.0, size, size), false)
+		var tint := Color(1, 1, 1, 1)
 		if damage_cooldown > 0.5:
-			draw_rect(Rect2(-size / 2.0, -size / 2.0, size, size), Color(1.0, 0.4, 0.4, 0.5))
+			tint = Color(1.5, 0.7, 0.7, 1.0)
+		draw_set_transform(player_pos + Vector2(0, bob), player_angle + PI / 2.0, Vector2.ONE)
+		draw_texture_rect(tex_player_frames[frame_idx], Rect2(-size / 2.0, -size / 2.0, size, size), false, tint)
 		draw_rect(Rect2(-5, -size * 0.95, 10, size * 0.65), Color(0.2, 0.2, 0.25))
 		draw_rect(Rect2(-5, -size * 0.95, 10, 7), Color(0.4, 0.4, 0.45))
 		draw_rect(Rect2(-2, -size * 1.05, 4, 6), Color(0.1, 0.1, 0.15))
@@ -1709,7 +1705,7 @@ func draw_ui() -> void:
 	draw_circle(fire_center, 80.0, fire_col)
 	draw_circle(fire_center, 80.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
 	draw_string(font, fire_center + Vector2(-30, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v9.6", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v9.7", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
 
 func draw_upgrade_screen() -> void:
 	if font == null:
