@@ -252,8 +252,11 @@ var los_timer: float = 0.0
 var dust: Array = []
 var shells: Array = []
 var explosion_rings: Array = []
+var fire_trails: Array = []
 var floor_details: Array = []
 var damage_flash: float = 0.0
+var boss_kill_flash: float = 0.0
+var victory_fireworks: Array = []
 
 var switches: Array = []
 var door_pos: Vector2 = Vector2.ZERO
@@ -287,6 +290,8 @@ var sfx_pickup: AudioStreamWAV
 var sfx_hurt: AudioStreamWAV
 var sfx_boss_shot: AudioStreamWAV
 var sfx_step: AudioStreamWAV
+var sfx_boss_death: AudioStreamWAV
+var sfx_explosion: AudioStreamWAV
 
 var music_calm: AudioStreamWAV
 var music_tense: AudioStreamWAV
@@ -382,6 +387,8 @@ func create_sounds() -> void:
 	sfx_hurt = make_sfx(200.0, 80.0, 0.22, true, 0.5)
 	sfx_boss_shot = make_sfx(600.0, 180.0, 0.25, true, 0.45)
 	sfx_step = make_sfx(130.0, 90.0, 0.09, true, 0.28)
+	sfx_boss_death = make_sfx(120.0, 30.0, 1.5, true, 0.7)
+	sfx_explosion = make_sfx(400.0, 40.0, 0.55, true, 0.65)
 
 func make_sfx(f0: float, f1: float, dur: float, noise: bool, amp_scale: float) -> AudioStreamWAV:
 	var sr := 22050
@@ -456,13 +463,69 @@ func make_music(beat: float, bass_notes: Array, lead_notes: Array, hat_vol: floa
 	st.loop_end = n
 	return st
 
+func make_combat_music() -> AudioStreamWAV:
+	# Боевая музыка: быстрый темп, kick, snare, sawtooth-лид, distortion-бас
+	var beat: float = 0.14
+	var sr: int = 22050
+	var total_sec: float = beat * 16.0
+	var n: int = int(total_sec * sr)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var bass_notes := [45, 45, 45, 45, 45, 45, 45, 45, 43, 43, 43, 43, 41, 41, 41, 41]
+	var lead_notes := [81, 84, 88, 84, 81, 84, 88, 84, 79, 83, 86, 83, 77, 81, 84, 81]
+	for i in range(n):
+		var t: float = float(i) / float(sr)
+		var beat_i: int = int(t / beat) % 16
+		var beat_phase: float = fmod(t, beat) / beat
+		var bass_freq: float = 440.0 * pow(2.0, (bass_notes[beat_i] - 69) / 12.0)
+		var lead_freq: float = 440.0 * pow(2.0, (lead_notes[beat_i] - 69) / 12.0)
+		# Bass: square with distortion
+		var bphase: float = fmod(t * bass_freq, 1.0)
+		var bass_sq: float = 1.0 if bphase < 0.5 else -1.0
+		var bass: float = 0.32 * bass_sq
+		bass *= (1.0 - beat_phase * 0.7)
+		# Lead: sawtooth
+		var lphase: float = fmod(t * lead_freq, 1.0)
+		var lead_saw: float = 2.0 * lphase - 1.0
+		var lead: float = 0.15 * lead_saw
+		lead *= (1.0 - beat_phase * 0.5)
+		# Kick: low noise burst at start of every beat
+		var kick: float = 0.0
+		if beat_phase < 0.06:
+			var kt: float = beat_phase / 0.06
+			kick = (randf() * 2.0 - 1.0) * (1.0 - kt) * 0.35
+			kick += sin(kt * TAU * 30.0) * (1.0 - kt) * 0.25
+		# Snare on beats 2 and 4
+		var snare: float = 0.0
+		var in_bar: int = beat_i % 4
+		if (in_bar == 1 or in_bar == 3) and beat_phase < 0.03:
+			var st: float = beat_phase / 0.03
+			snare = (randf() * 2.0 - 1.0) * (1.0 - st) * 0.28
+		# Hi-hat: fast tick
+		var hat: float = 0.0
+		if beat_phase < 0.04:
+			hat = (randf() * 2.0 - 1.0) * 0.12
+		var sample: float = bass + lead + kick + snare + hat
+		sample = clampf(sample, -1.0, 1.0)
+		var s: int = int(sample * 32767.0)
+		data.encode_s16(i * 2, s)
+	var st2 := AudioStreamWAV.new()
+	st2.data = data
+	st2.format = AudioStreamWAV.FORMAT_16_BITS
+	st2.mix_rate = sr
+	st2.stereo = false
+	st2.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	st2.loop_begin = 0
+	st2.loop_end = n
+	return st2
+
 func create_music() -> void:
-	# Спокойная — медленный эмбиент (фильм ужасов: тишина, ожидание)
+	# Calm: slow ambient
 	music_calm = make_music(0.55, [45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45], [69, 69, 69, 69, 72, 72, 72, 72, 69, 69, 69, 69, 67, 67, 67, 67], 0.02)
-	# Тревожная — средний темп, ощущение надвигающейся угрозы
-	music_tense = make_music(0.32, [45, 45, 45, 45, 43, 43, 43, 43, 41, 41, 41, 41, 43, 43, 43, 43], [69, 72, 69, 72, 67, 71, 67, 71, 65, 69, 65, 69, 67, 71, 67, 71], 0.08)
-	# Боевая — быстрый ритм, паника
-	music_combat = make_music(0.18, [45, 45, 45, 45, 45, 45, 45, 45, 41, 41, 41, 41, 41, 41, 41, 41], [81, 84, 88, 84, 81, 84, 88, 84, 77, 81, 84, 81, 77, 81, 84, 81], 0.15)
+	# Tense: mid tempo, tension
+	music_tense = make_music(0.30, [45, 45, 45, 45, 43, 43, 43, 43, 41, 41, 41, 41, 43, 43, 43, 43], [69, 72, 69, 72, 67, 71, 67, 71, 65, 69, 65, 69, 67, 71, 67, 71], 0.08)
+	# Combat: very fast, aggressive
+	music_combat = make_combat_music()
 
 func update_music() -> void:
 	var new_state: int = 0
@@ -472,7 +535,7 @@ func update_music() -> void:
 			var d: float = player_pos.distance_to(z.pos)
 			if d < nd:
 				nd = d
-		if nd < 200.0:
+		if nd < 250.0:
 			new_state = 2
 		elif nd < 500.0:
 			new_state = 1
@@ -481,7 +544,7 @@ func update_music() -> void:
 	current_music_state = new_state
 	if music_player == null:
 		music_player = AudioStreamPlayer.new()
-		music_player.volume_db = -22.0
+		music_player.volume_db = -20.0
 		add_child(music_player)
 	music_player.stop()
 	match new_state:
@@ -510,10 +573,10 @@ func generate_floor_details() -> void:
 	var tile_cols := int(screen_size.x / tile_size) + 1
 	var tile_rows := int(screen_size.y / tile_size) + 1
 	for i in 35:
-		var tx := randi() % tile_cols
-		var ty := randi() % tile_rows
-		var px := tx * tile_size + randf_range(10, tile_size - 10)
-		var py := ty * tile_size + randf_range(10, tile_size - 10)
+		var tx = randi() % tile_cols
+		var ty = randi() % tile_rows
+		var px = tx * tile_size + randf_range(10, tile_size - 10)
+		var py = ty * tile_size + randf_range(10, tile_size - 10)
 		floor_details.append({
 			"pos": Vector2(px, py),
 			"type": randi() % 3,
@@ -536,10 +599,14 @@ func _process(delta: float) -> void:
 		muzzle_flash_timer -= delta
 	if damage_flash > 0.0:
 		damage_flash = maxf(0.0, damage_flash - delta * 3.0)
+	if boss_kill_flash > 0.0:
+		boss_kill_flash = maxf(0.0, boss_kill_flash - delta * 1.5)
 	update_dust(delta)
 	update_shells(delta)
 	update_smoke(delta)
 	update_explosion_rings(delta)
+	update_fire_trails(delta)
+	update_victory_fireworks(delta)
 	if state == State.PLAYING:
 		switch_pulse += delta * 4.0
 		update_los(delta)
@@ -553,7 +620,7 @@ func _process(delta: float) -> void:
 		update_music()
 		spawn_timer -= delta
 		if spawn_timer <= 0.0:
-			var cfg := level_config()
+			var cfg = level_config()
 			spawn_timer = cfg.spawn_interval
 			spawn_zombie()
 		if screen_shake > 0.0:
@@ -562,6 +629,26 @@ func _process(delta: float) -> void:
 		else:
 			shake_offset = Vector2.ZERO
 	queue_redraw()
+
+func update_fire_trails(delta: float) -> void:
+	for i in range(fire_trails.size() - 1, -1, -1):
+		var ft = fire_trails[i]
+		ft.life -= delta
+		ft.pos += ft.vel * delta
+		ft.vel *= 0.94
+		ft.radius = ft.max_radius * (1.0 - ft.life / ft.max_life)
+		if ft.life <= 0.0:
+			fire_trails.remove_at(i)
+
+func update_victory_fireworks(delta: float) -> void:
+	for i in range(victory_fireworks.size() - 1, -1, -1):
+		var f = victory_fireworks[i]
+		f.pos += f.vel * delta
+		f.vel.y += 200.0 * delta
+		f.vel *= 0.98
+		f.life -= delta
+		if f.life <= 0.0:
+			victory_fireworks.remove_at(i)
 
 func update_los(delta: float) -> void:
 	los_timer -= delta
@@ -735,6 +822,7 @@ func setup_level() -> void:
 	fire_cooldown = 0.0
 	muzzle_flash_timer = 0.0
 	damage_flash = 0.0
+	boss_kill_flash = 0.0
 	step_timer = 0.0
 	var door_cx = MAZE_COLS / 2
 	var door_cy = 0
@@ -751,6 +839,8 @@ func setup_level() -> void:
 	smoke_puffs.clear()
 	shells.clear()
 	explosion_rings.clear()
+	fire_trails.clear()
+	victory_fireworks.clear()
 	zombie_paths.clear()
 	zombie_visible.clear()
 	path_recalc_timer = 0.0
@@ -788,7 +878,9 @@ func setup_level() -> void:
 			"opened": false,
 			"type": "weapon"
 		})
-	# Сокровищница: аптечка в случайной клетке
+	# Сокровищница: 2 аптечки в соседних клетках
+	var treasure_cx = -1
+	var treasure_cy = -1
 	attempts = 0
 	while attempts < 200:
 		attempts += 1
@@ -798,6 +890,8 @@ func setup_level() -> void:
 		if used_cells.has(idx):
 			continue
 		used_cells.append(idx)
+		treasure_cx = cx
+		treasure_cy = cy
 		crates.append({
 			"pos": cell_center(cx, cy),
 			"weapon": 0,
@@ -805,6 +899,39 @@ func setup_level() -> void:
 			"type": "medkit"
 		})
 		break
+	if treasure_cx >= 0:
+		# Вторая аптечка рядом
+		var neighbor_offsets = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+		neighbor_offsets.shuffle()
+		for off in neighbor_offsets:
+			var ncx = treasure_cx + off[0]
+			var ncy = treasure_cy + off[1]
+			if ncx < 0 or ncx >= MAZE_COLS or ncy < 0 or ncy >= MAZE_ROWS:
+				continue
+			var nidx = ncy * MAZE_COLS + ncx
+			if used_cells.has(nidx):
+				continue
+			# Проверяем что путь из текущей клетки в соседнюю открыт
+			var cell_a = maze_cells[treasure_cy * MAZE_COLS + treasure_cx]
+			var path_open = false
+			if off[0] == 1 and not cell_a.e:
+				path_open = true
+			elif off[0] == -1 and not cell_a.w:
+				path_open = true
+			elif off[1] == 1 and not cell_a.s:
+				path_open = true
+			elif off[1] == -1 and not cell_a.n:
+				path_open = true
+			if not path_open:
+				continue
+			used_cells.append(nidx)
+			crates.append({
+				"pos": cell_center(ncx, ncy),
+				"weapon": 0,
+				"opened": false,
+				"type": "medkit"
+			})
+			break
 	# Мини-босс на 4-5 уровнях
 	if level == 4 or level == 5:
 		zombie_uid_counter += 1
@@ -823,6 +950,7 @@ func setup_level() -> void:
 			"walk_phase": randf() * TAU,
 			"angle": 0.0,
 			"is_mini_boss": true,
+			"next_shot": 3.0,
 			"blood_timer": 1.0
 		})
 		boss_message = "MINI-BOSS!"
@@ -973,8 +1101,8 @@ func pos_to_cell(pos: Vector2) -> int:
 	return cy * MAZE_COLS + cx
 
 func calculate_path(from_pos: Vector2, to_pos: Vector2) -> Array:
-	var from_cell := pos_to_cell(from_pos)
-	var to_cell := pos_to_cell(to_pos)
+	var from_cell = pos_to_cell(from_pos)
+	var to_cell = pos_to_cell(to_pos)
 	if from_cell == to_cell:
 		return [from_cell]
 	var queue: Array = [from_cell]
@@ -1183,6 +1311,23 @@ func update_bullets(delta: float) -> void:
 						fire_active = false
 				to_remove.append(i)
 			continue
+		# Огненный след ракеты
+		if b.get("explosive", false):
+			var d: Vector2 = b.vel.normalized()
+			fire_trails.append({
+				"pos": b.pos - d * 14.0,
+				"vel": Vector2(randf_range(-25, 25), randf_range(-25, 25)),
+				"life": 0.35, "max_life": 0.35,
+				"radius": 4.0, "max_radius": randf_range(8.0, 14.0)
+			})
+			if randf() < 0.4:
+				particles.append({
+					"pos": b.pos - d * 12.0,
+					"vel": Vector2(randf_range(-30, 30), randf_range(-30, 30)),
+					"life": 0.25, "max_life": 0.25,
+					"color": Color(1.0, 0.55, 0.15),
+					"radius": randf_range(2.0, 4.0)
+				})
 		var hit_list: Array = []
 		var should_die := false
 		for j in range(zombies.size()):
@@ -1233,32 +1378,39 @@ func damage_zombie(z: Dictionary, dmg: float, hit_pos: Vector2) -> void:
 		screen_shake = maxf(screen_shake, 3.0)
 		if was_boss:
 			boss_message = "BOSS DEFEATED!"
-			boss_message_timer = 3.0
+			boss_message_timer = 3.5
+			boss_kill_flash = 1.0
+			play_sfx(sfx_boss_death, -2.0)
+			screen_shake = 25.0
 		elif was_mini:
 			boss_message = "MINI-BOSS DEFEATED!"
 			boss_message_timer = 2.5
+			boss_kill_flash = 0.6
+			play_sfx(sfx_boss_death, -6.0)
+			screen_shake = 15.0
 
 func do_explosion(pos: Vector2, radius: float, dmg: float) -> void:
 	explosion_rings.append({
 		"pos": pos,
 		"radius": 5.0,
 		"max_radius": radius,
-		"life": 0.4,
-		"max_life": 0.4
+		"life": 0.5,
+		"max_life": 0.5
 	})
+	play_sfx(sfx_explosion, -4.0)
 	var targets: Array = []
 	for z in zombies:
 		if z.pos.distance_to(pos) < radius:
 			targets.append(z)
 	for z in targets:
 		damage_zombie(z, dmg, z.pos)
-	for i in 28:
+	for i in 32:
 		particles.append({
 			"pos": pos,
-			"vel": Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(200, 500),
-			"life": 0.5, "max_life": 0.5,
-			"color": Color(1.0, 0.55, 0.15),
-			"radius": randf_range(3.0, 8.0)
+			"vel": Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(220, 550),
+			"life": 0.6, "max_life": 0.6,
+			"color": Color(1.0, randf_range(0.3, 0.7), 0.15),
+			"radius": randf_range(3.0, 9.0)
 		})
 	screen_shake = 15.0
 
@@ -1282,8 +1434,8 @@ func update_zombies(delta: float) -> void:
 			path = calculate_path(z.pos, player_pos)
 			zombie_paths[z.uid] = path
 		var target: Vector2 = player_pos
-		var from_cell: int = pos_to_cell(z.pos)
-		var to_cell: int = pos_to_cell(player_pos)
+		var from_cell = pos_to_cell(z.pos)
+		var to_cell = pos_to_cell(player_pos)
 		if from_cell == to_cell:
 			target = player_pos
 		elif path.size() > 1:
@@ -1320,6 +1472,24 @@ func update_zombies(delta: float) -> void:
 						"enemy": true
 					})
 				play_sfx(sfx_boss_shot, -8.0)
+		elif z.get("is_mini_boss", false):
+			z.next_shot -= delta
+			if z.next_shot <= 0.0:
+				z.next_shot = 3.5
+				var base_dir: Vector2 = (player_pos - z.pos).normalized()
+				bullets.append({
+					"pos": z.pos + base_dir * (z.radius + 10.0),
+					"vel": base_dir * 280.0,
+					"damage": 12.0,
+					"pierce": 0,
+					"hit": [],
+					"explosive": false,
+					"explode_radius": 0.0,
+					"explode_damage": 0.0,
+					"life": 5.0,
+					"enemy": true
+				})
+				play_sfx(sfx_boss_shot, -12.0)
 		if z.pos.distance_to(player_pos) < z.radius + PLAYER_RADIUS:
 			if damage_cooldown <= 0.0:
 				player_hp -= z.damage
@@ -1336,17 +1506,17 @@ func update_zombies(delta: float) -> void:
 					fire_active = false
 
 func spawn_zombie() -> void:
-	var cfg := level_config()
-	var roll := randi() % 100
-	var ztype := 0
+	var cfg = level_config()
+	var roll = randi() % 100
+	var ztype = 0
 	if roll < cfg.walker_pct:
 		ztype = 0
 	elif roll < cfg.walker_pct + cfg.runner_pct:
 		ztype = 1
 	else:
 		ztype = 2
-	var pos := Vector2.ZERO
-	var found := false
+	var pos = Vector2.ZERO
+	var found = false
 	for attempt in 40:
 		var cx = randi() % MAZE_COLS
 		var cy = randi() % MAZE_ROWS
@@ -1430,6 +1600,8 @@ func complete_level() -> void:
 		state = State.VICTORY
 		joy_active = false
 		fire_active = false
+		boss_kill_flash = 1.0
+		spawn_victory_fireworks()
 	else:
 		state = State.UPGRADE
 		generate_upgrades()
@@ -1437,6 +1609,21 @@ func complete_level() -> void:
 		fire_active = false
 		joy_dir = Vector2.ZERO
 		player_hp = minf(player_hp + 25.0, player_max_hp)
+
+func spawn_victory_fireworks() -> void:
+	for k in 12:
+		var center := Vector2(randf() * screen_size.x, randf() * screen_size.y * 0.7)
+		var col := Color(randf_range(0.3, 1.0), randf_range(0.3, 1.0), randf_range(0.3, 1.0))
+		for i in 15:
+			var dir := Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized()
+			victory_fireworks.append({
+				"pos": center,
+				"vel": dir * randf_range(150, 400),
+				"life": randf_range(1.0, 1.8),
+				"max_life": 1.8,
+				"color": col,
+				"radius": randf_range(3.0, 6.0)
+			})
 
 func generate_upgrades() -> void:
 	var pool: Array = []
@@ -1540,13 +1727,24 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if damage_flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, screen_size), Color(1.0, 0.0, 0.0, damage_flash * 0.35))
+	if boss_kill_flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, screen_size), Color(1.0, 1.0, 1.0, boss_kill_flash * 0.45))
 	draw_vignette()
 	draw_ui()
 	draw_minimap()
+	draw_victory_fireworks()
 	if state == State.GAMEOVER:
 		draw_overlay("YOU DIED", Color(0.95, 0.2, 0.2), "Tap to restart")
 	elif state == State.VICTORY:
 		draw_overlay("VICTORY!", Color(0.3, 1.0, 0.4), "All %d levels survived!\nTap to play again" % MAX_LEVELS)
+
+func draw_victory_fireworks() -> void:
+	for f in victory_fireworks:
+		var alpha: float = f.life / f.max_life
+		var c: Color = f.color
+		c.a = alpha
+		draw_circle(f.pos, f.radius, c)
+		draw_circle(f.pos, f.radius * 0.5, Color(1, 1, 1, alpha * 0.7))
 
 func draw_vignette() -> void:
 	var vig: float = 120.0
@@ -1624,7 +1822,7 @@ func draw_world() -> void:
 	draw_floor_details()
 	draw_player_light()
 	for bp in blood_pool:
-		var c := Color(0.4, 0.04, 0.04, bp.a)
+		var c = Color(0.4, 0.04, 0.04, bp.a)
 		draw_circle(bp.pos, bp.r, c)
 		draw_circle(bp.pos + Vector2(-bp.r * 0.2, -bp.r * 0.2), bp.r * 0.8, Color(0.55, 0.06, 0.06, bp.a))
 		draw_circle(bp.pos + Vector2(bp.r * 0.3, bp.r * 0.2), bp.r * 0.5, Color(0.3, 0.02, 0.02, bp.a))
@@ -1643,8 +1841,13 @@ func draw_world() -> void:
 			draw_crate(c)
 	draw_shells()
 	draw_smoke()
+	# Огненный след
+	for ft in fire_trails:
+		var alpha: float = ft.life / ft.max_life
+		draw_circle(ft.pos, ft.radius, Color(1.0, 0.55, 0.15, alpha * 0.7))
+		draw_circle(ft.pos, ft.radius * 0.6, Color(1.0, 0.85, 0.4, alpha * 0.85))
 	for p in particles:
-		var c: Color = p.color
+		var c = p.color
 		c.a = p.life / p.max_life
 		draw_circle(p.pos, p.radius, c)
 	for b in bullets:
@@ -1652,6 +1855,10 @@ func draw_world() -> void:
 			draw_circle(b.pos, 11.0, Color(0.7, 0.2, 1.0, 0.4))
 			draw_circle(b.pos, 7.0, Color(0.9, 0.3, 1.0))
 			draw_circle(b.pos, 3.0, Color(1.0, 0.7, 1.0))
+		elif b.get("explosive", false):
+			draw_circle(b.pos, 14.0, Color(1.0, 0.4, 0.1, 0.5))
+			draw_circle(b.pos, 9.0, Color(1.0, 0.7, 0.3))
+			draw_circle(b.pos, 5.0, Color(1.0, 1.0, 0.8))
 		else:
 			var dir: Vector2 = b.vel.normalized()
 			var tail: Vector2 = b.pos - dir * 22.0
@@ -1660,14 +1867,15 @@ func draw_world() -> void:
 			draw_circle(b.pos, 5.0, Color(1.0, 1.0, 0.9))
 	for r in explosion_rings:
 		var alpha: float = r.life / r.max_life
-		draw_arc(r.pos, r.radius, 0, TAU, 32, Color(1.0, 0.75, 0.25, alpha), 5.0)
-		draw_arc(r.pos, r.radius * 0.7, 0, TAU, 32, Color(1.0, 0.9, 0.5, alpha * 0.6), 3.0)
+		draw_arc(r.pos, r.radius, 0, TAU, 32, Color(1.0, 0.75, 0.25, alpha), 6.0)
+		draw_arc(r.pos, r.radius * 0.75, 0, TAU, 32, Color(1.0, 0.9, 0.5, alpha * 0.7), 4.0)
+		draw_arc(r.pos, r.radius * 0.5, 0, TAU, 32, Color(1.0, 1.0, 0.9, alpha * 0.5), 3.0)
 	for z in zombies:
 		draw_zombie(z)
 	draw_player()
 	if font != null:
 		for t in damage_texts:
-			var c: Color = t.color
+			var c = t.color
 			c.a = t.life / t.max_life
 			draw_string(font, t.pos - Vector2(20, 0), t.text, HORIZONTAL_ALIGNMENT_CENTER, 40, 20, c)
 	var nd := 1e20
@@ -1692,7 +1900,7 @@ func draw_floor() -> void:
 	for tx in range(0, int(screen_size.x / tile) + 1):
 		for ty in range(0, int(screen_size.y / tile) + 1):
 			var alt := (tx + ty) % 2 == 0
-			var col := Color(0.10, 0.09, 0.13) if alt else Color(0.07, 0.06, 0.10)
+			var col = Color(0.10, 0.09, 0.13) if alt else Color(0.07, 0.06, 0.10)
 			draw_rect(Rect2(tx * tile, ty * tile, tile - 2, tile - 2), col)
 			draw_rect(Rect2(tx * tile, ty * tile + tile - 2, tile, 2), Color(0.03, 0.02, 0.04))
 			draw_rect(Rect2(tx * tile + tile - 2, ty * tile, 2, tile), Color(0.03, 0.02, 0.04))
@@ -1738,16 +1946,16 @@ func draw_wall_shadows() -> void:
 
 func draw_wall(w: Rect2) -> void:
 	draw_rect(w, Color(0.28, 0.25, 0.34))
-	var mortar_col := Color(0.18, 0.15, 0.22, 0.85)
-	var y := w.position.y + 12.0
+	var mortar_col = Color(0.18, 0.15, 0.22, 0.85)
+	var y = w.position.y + 12.0
 	while y < w.position.y + w.size.y - 4:
 		draw_rect(Rect2(w.position.x + 3, y, w.size.x - 6, 1), mortar_col)
 		y += 12.0
-	var row := 0
-	var cy := w.position.y
+	var row = 0
+	var cy = w.position.y
 	while cy < w.position.y + w.size.y - 4:
-		var offset := 20.0 if row % 2 == 0 else 0.0
-		var x := w.position.x + offset + 20.0
+		var offset = 20.0 if row % 2 == 0 else 0.0
+		var x = w.position.x + offset + 20.0
 		while x < w.position.x + w.size.x - 4:
 			draw_rect(Rect2(x, cy + 4, 1, 8), mortar_col)
 			x += 40.0
@@ -1785,7 +1993,7 @@ func draw_door() -> void:
 		draw_string(font, door_pos - Vector2(22, -6), "EXIT", HORIZONTAL_ALIGNMENT_CENTER, 44, 16, Color.WHITE)
 
 func draw_switch(sw: Dictionary) -> void:
-	var col := Color(0.2, 1.0, 0.4) if sw.on else Color(1.0, 0.5, 0.05)
+	var col = Color(0.2, 1.0, 0.4) if sw.on else Color(1.0, 0.5, 0.05)
 	var pulse_size: float = 26.0 + sin(switch_pulse + sw.pos.x) * 2.0
 	draw_circle(sw.pos, pulse_size * 2.0, Color(col.r, col.g, col.b, 0.1))
 	draw_circle(sw.pos, pulse_size * 1.5, Color(col.r, col.g, col.b, 0.18))
@@ -1796,12 +2004,12 @@ func draw_switch(sw: Dictionary) -> void:
 
 func draw_dust() -> void:
 	for d in dust:
-		var alpha: float = minf(1.0, d.life / d.max_life) * 0.35
+		var alpha = minf(1.0, d.life / d.max_life) * 0.35
 		draw_circle(d.pos, d.radius, Color(0.7, 0.65, 0.5, alpha))
 
 func draw_shells() -> void:
 	for s in shells:
-		var alpha: float = minf(1.0, s.life / s.max_life * 2.0)
+		var alpha = minf(1.0, s.life / s.max_life * 2.0)
 		draw_set_transform(s.pos, s.rot, Vector2.ONE)
 		draw_rect(Rect2(-4, -2, 8, 4), Color(0.85, 0.75, 0.35, alpha))
 		draw_rect(Rect2(-4, -2, 8, 1), Color(1.0, 0.9, 0.5, alpha))
@@ -1809,7 +2017,7 @@ func draw_shells() -> void:
 
 func draw_smoke() -> void:
 	for s in smoke_puffs:
-		var alpha: float = (s.life / s.max_life) * 0.4
+		var alpha = (s.life / s.max_life) * 0.4
 		draw_circle(s.pos, s.radius, Color(0.65, 0.65, 0.7, alpha))
 
 func draw_medkit(c: Dictionary) -> void:
@@ -1819,21 +2027,22 @@ func draw_medkit(c: Dictionary) -> void:
 		draw_rect(Rect2(pos.x - 22, pos.y - 22, 44, 44), Color(0.4, 0.4, 0.4))
 		return
 	var pos: Vector2 = c.pos
-	var size := 44.0
+	var size = 44.0
 	draw_set_transform(pos + Vector2(3, 8), 0, Vector2(1, 0.5))
 	draw_circle(Vector2.ZERO, size * 0.6, Color(0, 0, 0, 0.4))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_circle(pos, 42.0, Color(0.3, 1.0, 0.4, 0.15))
+	draw_circle(pos, 30.0, Color(0.3, 1.0, 0.4, 0.25))
 	draw_rect(Rect2(pos.x - size / 2, pos.y - size / 2, size, size), Color(0.95, 0.95, 0.95))
 	draw_rect(Rect2(pos.x - size / 2, pos.y - size / 2 + 3, size - 6, 6), Color(1.0, 1.0, 1.0))
 	draw_rect(Rect2(pos.x - size / 2, pos.y - size / 2, size, size), Color(0.5, 0.5, 0.5), false, 3.0)
 	draw_rect(Rect2(pos.x - size / 2, pos.y + size / 2 - 4, size, 4), Color(0.3, 0.3, 0.3))
-	draw_circle(pos, 18.0, Color(0.2, 0.8, 0.3, 0.4))
 	draw_rect(Rect2(pos.x - 4, pos.y - 14, 8, 28), Color(0.15, 0.7, 0.25))
 	draw_rect(Rect2(pos.x - 14, pos.y - 4, 28, 8), Color(0.15, 0.7, 0.25))
 
 func draw_crate(c: Dictionary) -> void:
 	var pos: Vector2 = c.pos
-	var size := 44.0
+	var size = 44.0
 	draw_set_transform(pos + Vector2(3, 8), 0, Vector2(1, 0.5))
 	draw_circle(Vector2.ZERO, size * 0.6, Color(0, 0, 0, 0.4))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
@@ -1856,7 +2065,7 @@ func draw_zombie(z: Dictionary) -> void:
 		return
 	var r: float = z.radius
 	var pos: Vector2 = z.pos
-	var bob: float = sin(z.walk_phase * 2.0) * 3.0
+	var bob = sin(z.walk_phase * 2.0) * 3.0
 	var size: float = r * 3.2
 	var frames: Array = tex_walker_frames
 	match z.type:
@@ -1876,21 +2085,21 @@ func draw_zombie(z: Dictionary) -> void:
 		draw_circle(pos, r * 1.3, Color(0.9, 0.3, 0.9, 0.25))
 	var frame_idx: int = int(z.walk_phase * 2.0) % 2
 	if frames.size() > frame_idx and frames[frame_idx] != null:
-		var tint := Color(1, 1, 1, 1)
+		var tint = Color(1, 1, 1, 1)
 		if z.hit_flash > 0.0:
 			tint = Color(1.8, 1.8, 1.8, 1.0)
 		draw_set_transform(pos + Vector2(0, bob), z.angle + PI / 2.0, Vector2.ONE)
 		draw_texture_rect(frames[frame_idx], Rect2(-size / 2.0, -size / 2.0, size, size), false, tint)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if z.hp < z.max_hp and not z.get("is_boss", false):
-		var hp_pct: float = clampf(z.hp / z.max_hp, 0.0, 1.0)
-		var bar_pos := pos + Vector2(-r * 1.1, -r * 1.1 - 32.0)
+		var hp_pct = clampf(z.hp / z.max_hp, 0.0, 1.0)
+		var bar_pos = pos + Vector2(-r * 1.1, -r * 1.1 - 32.0)
 		draw_rect(Rect2(bar_pos, Vector2(r * 2.2, 7.0)), Color(0.2, 0.0, 0.0))
 		draw_rect(Rect2(bar_pos, Vector2(r * 2.2 * hp_pct, 7.0)), Color(0.9, 0.2, 0.2))
 		draw_rect(Rect2(bar_pos, Vector2(r * 2.2, 7.0)), Color(0, 0, 0, 0.6), false, 1.5)
 
 func draw_player() -> void:
-	var bob: float = (sin(player_walk_phase * 2.0) * 3.0) if player_moving else 0.0
+	var bob = (sin(player_walk_phase * 2.0) * 3.0) if player_moving else 0.0
 	var r: float = PLAYER_RADIUS
 	var size: float = r * 3.2
 	draw_set_transform(player_pos + Vector2(4, r * 0.6), 0, Vector2(1, 0.5))
@@ -1900,7 +2109,7 @@ func draw_player() -> void:
 	if player_moving:
 		frame_idx = int(player_walk_phase * 2.0) % 2
 	if tex_player_frames.size() > frame_idx and tex_player_frames[frame_idx] != null:
-		var tint := Color(1, 1, 1, 1)
+		var tint = Color(1, 1, 1, 1)
 		if damage_cooldown > 0.5:
 			tint = Color(1.5, 0.7, 0.7, 1.0)
 		draw_set_transform(player_pos + Vector2(0, bob), player_angle + PI / 2.0, Vector2.ONE)
@@ -1909,7 +2118,7 @@ func draw_player() -> void:
 		draw_rect(Rect2(-5, -size * 0.95, 10, 7), Color(0.4, 0.4, 0.45))
 		draw_rect(Rect2(-2, -size * 1.05, 4, 6), Color(0.1, 0.1, 0.15))
 		if muzzle_flash_timer > 0.0:
-			var fl: float = muzzle_flash_timer / 0.07
+			var fl = muzzle_flash_timer / 0.07
 			draw_circle(Vector2(0, -size * 1.1), 34.0 * fl, Color(1.0, 0.65, 0.2, 0.35 * fl))
 			draw_circle(Vector2(0, -size * 1.1), 20.0 * fl, Color(1.0, 0.9, 0.3, 0.75 * fl))
 			draw_circle(Vector2(0, -size * 1.1), 10.0 * fl, Color(1.0, 1.0, 0.85, 1.0 * fl))
@@ -1918,10 +2127,10 @@ func draw_player() -> void:
 func draw_ui() -> void:
 	if font == null:
 		return
-	var hp_pct: float = player_hp / player_max_hp
-	var hp_col := Color(0.3, 1.0, 0.3) if hp_pct > 0.5 else (Color(1.0, 0.8, 0.2) if hp_pct > 0.25 else Color(1.0, 0.3, 0.3))
-	var bar_w: float = 320.0
-	var bar_h: float = 26.0
+	var hp_pct = player_hp / player_max_hp
+	var hp_col = Color(0.3, 1.0, 0.3) if hp_pct > 0.5 else (Color(1.0, 0.8, 0.2) if hp_pct > 0.25 else Color(1.0, 0.3, 0.3))
+	var bar_w = 320.0
+	var bar_h = 26.0
 	draw_rect(Rect2(20, 20, bar_w, bar_h), Color(0.15, 0, 0))
 	draw_rect(Rect2(20, 20, bar_w * hp_pct, bar_h), hp_col)
 	draw_rect(Rect2(20, 20, bar_w, bar_h), Color.WHITE, false, 2.0)
@@ -1929,26 +2138,26 @@ func draw_ui() -> void:
 	draw_string(font, Vector2(22, 78), "LEVEL %d/%d" % [level, MAX_LEVELS], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.9, 0.9, 1.0))
 	draw_string(font, Vector2(22, 102), "Kills: %d" % kills, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.9, 0.4))
 	draw_string(font, Vector2(22, 126), "Weapon: " + weapon_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.9, 0.3))
-	var on_count := 0
+	var on_count = 0
 	for sw in switches:
 		if sw.on:
 			on_count += 1
 	draw_string(font, Vector2(screen_size.x - 260, 36), "Switches %d/3" % on_count, HORIZONTAL_ALIGNMENT_RIGHT, 240, 16, Color.WHITE)
-	var visible_count := 0
+	var visible_count = 0
 	for z in zombies:
 		if zombie_visible.get(z.uid, false):
 			visible_count += 1
 	draw_string(font, Vector2(screen_size.x - 260, 62), "Visible: %d / %d" % [visible_count, zombies.size()], HORIZONTAL_ALIGNMENT_RIGHT, 240, 16, Color(0.9, 0.5, 0.5))
-	var obj := "Find 3 switches, 3 crates, medkit. Reach EXIT"
+	var obj = "Find 3 switches, 3 crates, 2 medkits. Reach EXIT"
 	if door_open:
 		obj = "EXIT is open! Run to the top"
 	draw_string(font, Vector2(0, screen_size.y - 20), obj, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 16, Color(0.85, 0.85, 0.9))
 	if pickup_message != "" and pickup_message_timer > 0.0:
-		var alpha: float = minf(1.0, pickup_message_timer)
+		var alpha = minf(1.0, pickup_message_timer)
 		draw_rect(Rect2(screen_size.x / 2.0 - 220, 130, 440, 50), Color(0, 0, 0, 0.7))
 		draw_string(font, Vector2(0, 165), pickup_message, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 26, Color(1.0, 0.9, 0.3, alpha))
 	if boss_message != "" and boss_message_timer > 0.0:
-		var alpha: float = minf(1.0, boss_message_timer)
+		var alpha = minf(1.0, boss_message_timer)
 		draw_rect(Rect2(screen_size.x / 2.0 - 260, 200, 520, 60), Color(0.3, 0.0, 0.3, 0.8))
 		draw_string(font, Vector2(0, 240), boss_message, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 30, Color(1.0, 0.4, 0.6, alpha))
 	if joy_active:
@@ -1957,12 +2166,12 @@ func draw_ui() -> void:
 		draw_circle(joy_base + joy_dir * JOY_MAX_DIST, 24.0, Color(1, 1, 1, 0.6))
 	else:
 		draw_arc(Vector2(140, screen_size.y - 140), 80.0, 0, TAU, 32, Color(1, 1, 1, 0.15), 2.0)
-	var fire_center := Vector2(screen_size.x - 140, screen_size.y - 140)
-	var fire_col := Color(1, 0.35, 0.35, 0.75) if fire_active else Color(1, 0.35, 0.35, 0.28)
+	var fire_center = Vector2(screen_size.x - 140, screen_size.y - 140)
+	var fire_col = Color(1, 0.35, 0.35, 0.75) if fire_active else Color(1, 0.35, 0.35, 0.28)
 	draw_circle(fire_center, 80.0, fire_col)
 	draw_circle(fire_center, 80.0, Color(1, 0.5, 0.5, 0.5), false, 2.0)
 	draw_string(font, fire_center + Vector2(-30, 8), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
-	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v10.0", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
+	draw_string(font, Vector2(screen_size.x - 90, screen_size.y - 15), "v10.3", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0, 0.7))
 
 func draw_upgrade_screen() -> void:
 	if font == null:
@@ -1970,15 +2179,15 @@ func draw_upgrade_screen() -> void:
 	draw_rect(Rect2(Vector2.ZERO, screen_size), Color(0.05, 0.03, 0.09))
 	draw_string(font, Vector2(0, screen_size.y * 0.13), "LEVEL %d COMPLETE" % level, HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 40, Color(0.4, 1.0, 0.5))
 	draw_string(font, Vector2(0, screen_size.y * 0.19), "Choose your upgrade", HORIZONTAL_ALIGNMENT_CENTER, screen_size.x, 22, Color(0.85, 0.85, 0.9))
-	var margin: float = screen_size.x * 0.15
-	var gap: float = screen_size.x * 0.04
-	var card_w: float = (screen_size.x - margin * 2.0 - gap * 2.0) / 3.0
-	var card_h: float = screen_size.y * 0.5
-	var start_x: float = margin
-	var card_y: float = screen_size.y * 0.5 - card_h * 0.5 + 20.0
+	var margin = screen_size.x * 0.15
+	var gap = screen_size.x * 0.04
+	var card_w = (screen_size.x - margin * 2.0 - gap * 2.0) / 3.0
+	var card_h = screen_size.y * 0.5
+	var start_x = margin
+	var card_y = screen_size.y * 0.5 - card_h * 0.5 + 20.0
 	for i in 3:
-		var cx: float = start_x + i * (card_w + gap)
-		var rect := Rect2(cx, card_y, card_w, card_h)
+		var cx = start_x + i * (card_w + gap)
+		var rect = Rect2(cx, card_y, card_w, card_h)
 		var up: Dictionary = upgrade_options[i]
 		draw_rect(rect, Color(0.2, 0.1, 0.3))
 		draw_rect(rect, Color(0.6, 0.4, 1.0), false, 3.0)
